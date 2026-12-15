@@ -47,6 +47,14 @@ try {
     assert(area && area.x >= 0 && area.y + area.height < height);
   }
   await p.waitForSelector("canvas[data-ready]");
+  assert(
+    await p.evaluate(() =>
+      performance
+        .getEntriesByName("city-mesh")
+        .some((m) => m.detail.indices > 10000),
+    ),
+    "Rust worker must build the city",
+  );
   await p.click("#map");
   assert.equal(await p.locator(".pin").count(), 4);
   await p.locator(".pin").filter({ hasText: "Jaipur" }).click();
@@ -54,13 +62,12 @@ try {
   await p.click(".mapInfo .primary");
   await p.waitForSelector("body.flying", { state: "attached" });
   await p.keyboard.press("Escape");
+  await p.waitForSelector("body:not(.flying)", { state: "attached" });
   assert.equal(await p.textContent("#location"), "Jaipur");
   await p.click("#map");
-  await p.click(".atlasTabs button:last-child");
-  assert.equal(await p.locator(".clientRows button").count(), 7);
-  await p.locator(".clientRows button").filter({ hasText: "DBS" }).click();
-  assert.match(await p.textContent(".mapInfo h3"), /Bengaluru → Singapore/);
-  await p.click(".mapInfo .primary");
+  assert.equal(await p.locator(".client").count(), 4);
+  await p.locator(".client").filter({ hasText: "Singapore" }).click();
+  await p.locator(".mapInfo button").filter({ hasText: "DBS" }).click();
   assert.match(await p.textContent("#work details[open] summary"), /Virtusa/);
   await p.click("#close");
   await p.click("#night");
@@ -71,6 +78,7 @@ try {
     await p.locator("#cities button").filter({ hasText: city }).click();
     await p.waitForSelector("body.flying", { state: "attached" });
     await p.keyboard.press("Escape");
+    await p.waitForSelector("body:not(.flying)", { state: "attached" });
     assert.equal(await p.textContent("#location"), city);
   }
   await p.setViewportSize({ width: 390, height: 844 });
@@ -90,6 +98,29 @@ try {
   await p.click("#chapter");
   assert.match(await p.textContent("#panel"), /Schwab/);
   await p.click("#close");
+  // Exercise an actual ray pick on the rendered mesh, not a navigation hotkey.
+  await p.click("#browse");
+  await p.waitForSelector('#streetNav[data-focused="0"]');
+  await p.mouse.wheel(0, 140);
+  await p.waitForSelector('#streetNav[data-focused="1"]');
+  await p.mouse.move(725, 422);
+  await p.waitForSelector("#buildingTip:not([hidden])");
+  assert.match(await p.textContent("#buildingTip"), /About/);
+  await p.mouse.click(725, 422);
+  await p.waitForSelector("#reader[open] #about");
+  await p.waitForTimeout(400);
+  const reader = await p.locator("#reader").boundingBox();
+  assert(reader.width === 1440 && reader.height === 900);
+  const locator = await p.locator("#locator").boundingBox();
+  await p.locator("#reader").evaluate((el) => (el.scrollTop = el.scrollHeight));
+  assert(
+    Math.abs((await p.locator("#locator").boundingBox()).y - locator.y) < 12,
+  );
+  await p.keyboard.press("Escape");
+  await p.keyboard.press("ArrowRight");
+  await p.waitForSelector('#streetNav[data-focused="2"]');
+  await p.click("#leaveStreet");
+  await p.waitForTimeout(1250);
   await p.keyboard.down("KeyA");
   await p.keyboard.down("KeyW");
   await p.waitForTimeout(1200);

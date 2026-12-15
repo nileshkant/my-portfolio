@@ -47,128 +47,112 @@ export const artifacts = [
   "Developer laptop",
 ];
 const pins = [
-  [122.1, 103, 154, 70],
-  [201.4, 136, 240, 166],
-  [107.9, 121.95, 72, 146],
-  [125.9, 275.2, 159, 278],
+  [122, 103, 178, 70],
+  [201, 136, 253, 161],
+  [108, 122, 63, 155],
+  [126, 275, 205, 282],
 ];
 const clients = [
-  ["Charles Schwab", "United States", 0, 0, 83, 57],
-  ["PayPal", "United States", 3, 1, 58, 53],
-  ["DBS digibank", "Singapore", 3, 2, 284, 88.6],
-  ["Vodafone UK", "United Kingdom", 3, 2, 179, 39],
-  ["O3 Securities", "India", 3, 3, 257, 77],
-  ["Knowledge Podium", "India", 3, 3, 257, 61],
-  ["OneDine", "United States", 3, 3, 83, 57],
+  ["Charles Schwab", "USA", 0, 0],
+  ["PayPal", "USA", 3, 1],
+  ["OneDine", "USA", 3, 3],
+  ["Vodafone", "UK", 3, 2],
+  ["DBS", "Singapore", 3, 2],
+  ["O3 Securities", "India", 3, 3],
+  ["Knowledge Podium", "India", 3, 3],
 ];
-export function atlas(panel, current, selectCity, openWork) {
-  const frame = panel.querySelector(".geography");
-  const info = panel.querySelector(".mapInfo");
-  const tabs = [...panel.querySelectorAll(".atlasTabs button")];
-  function view(global) {
-    tabs.forEach((b, i) =>
-      b.setAttribute("aria-pressed", String(i === Number(global))),
-    );
-    frame.classList.toggle("globe", global);
-    frame.replaceChildren();
-    if (global) {
-      frame.innerHTML =
-        '<div class="countryName"></div><svg viewBox="0 0 360 180" aria-hidden="true"><path class="arc"/><circle class="source" r="3"/><circle class="target" r="3"/></svg>';
-      info.innerHTML =
-        '<small>Work base → Client country</small><h3></h3><div class="clientRows"></div><button class="primary">Read experience →</button>';
-      const rows = info.querySelector(".clientRows");
-      clients.forEach(([name, country, city, job, x, y], i) => {
-        const button = document.createElement("button");
-        button.innerHTML =
-          "<strong>" + name + "</strong><span>" + country + "</span>";
-        button.onclick = () => {
-          const start = city === 0 ? [257.2, 61.4] : [257.6, 77];
-          for (const el of rows.children)
-            el.setAttribute("aria-pressed", String(el === button));
-          const tag = frame.querySelector(".countryName");
-          tag.textContent = country;
-          tag.style.left = x / 3.6 + "%";
-          tag.style.top = "calc(50% + " + (y - 90) / 3.6 + "cqw + 10px)";
-          info.querySelector("h3").textContent =
-            chapters[city].name + " → " + country;
-          info.querySelector(".primary").onclick = () => openWork(job);
-          frame
-            .querySelector("path")
-            .setAttribute(
-              "d",
-              "M" +
-                start +
-                " Q" +
-                ((start[0] + x) / 2 + (country === "India" ? 20 : 0)) +
-                " " +
-                Math.max(
-                  1,
-                  Math.min(y, start[1]) - Math.abs(x - start[0]) * 0.32 - 10,
-                ) +
-                " " +
-                x +
-                " " +
-                y,
+const countries = [
+  ["USA", 24, 220],
+  ["UK", 43, 59],
+  ["Singapore", 282, 318],
+  ["India", 304, 209],
+];
+
+// The country labels sit at the edges of the India map. Their dotted lines
+// represent client relationships, separate from the chronological city route.
+export function atlas(frame, current, selectCity, openWork) {
+  frame.innerHTML = `<div class="geography">
+    <svg viewBox="0 0 360 360" aria-hidden="true">
+    <path class="journey" d="M201 136 Q144 153 108 122 Q76 208 126 275 Q162 204 122 103"/>
+    ${countries
+      .map(([name, x, y]) =>
+        [...new Set(clients.filter((c) => c[1] === name).map((c) => c[2]))]
+          .map((city) => {
+            const [a, b] = pins[city];
+            return (
+              '<path class="link" data-country="' +
+              name +
+              '" data-base="' +
+              city +
+              '" d="M' +
+              a +
+              " " +
+              b +
+              " Q" +
+              x +
+              " " +
+              b +
+              " " +
+              x +
+              " " +
+              y +
+              '"/>'
             );
-          for (const [key, X, Y] of [
-            ["source", ...start],
-            ["target", x, y],
-          ]) {
-            const dot = frame.querySelector("." + key);
-            dot.setAttribute("cx", X);
-            dot.setAttribute("cy", Y);
-          }
-        };
-        rows.append(button);
-        if (!i) button.click();
-      });
-      return;
-    }
-    frame.innerHTML =
-      '<svg viewBox="0 0 360 360" aria-hidden="true"><path class="arc" d="M201 136 Q158 114 108 122 Q56 210 126 275 Q178 180 122 103"/>' +
-      pins
-        .map(
-          ([x, y, lx, ly]) =>
-            '<path class="lead" d="M' +
-            x +
-            " " +
-            y +
-            " L" +
-            lx +
-            " " +
-            ly +
-            '"/><circle cx="' +
-            x +
-            '" cy="' +
-            y +
-            '" r="4"/>',
-        )
-        .join("") +
-      "</svg>";
-    info.innerHTML =
-      '<small></small><h3></h3><p></p><button class="primary"></button>';
-    chapters.forEach((c, i) => {
-      const b = document.createElement("button");
-      b.className = "pin";
-      b.textContent = c.name;
-      b.style.left = pins[i][2] / 3.6 + "%";
-      b.style.top = pins[i][3] / 3.6 + "%";
-      b.onclick = () => {
-        for (const el of frame.querySelectorAll(".pin"))
-          el.setAttribute("aria-pressed", String(el === b));
-        info.querySelector("small").textContent = c.era + " · " + c.code;
-        info.querySelector("h3").textContent = c.place;
-        info.querySelector("p").textContent = c.story;
-        const action = info.querySelector("button");
-        action.textContent =
-          i === current ? "Explore " + c.name + " →" : "✈　Fly to " + c.name;
-        action.onclick = () => selectCity(i);
-      };
-      frame.append(b);
-      if (current === i) b.click();
-    });
+          })
+          .join(""),
+      )
+      .join("")}
+    ${pins.map(([x, y, u, v], i) => `<path class="lead" d="M${x} ${y}L${u} ${v}"/><circle class="point" cx="${x}" cy="${y}" r="4"/>${i === 0 ? '<circle class="homeRing" cx="122" cy="103" r="8"/>' : ""}${i === current ? `<circle class="activeRing" cx="${x}" cy="${y}" r="11"/>` : ""}`).join("")}
+    </svg></div>
+    <div class="mapInfo"></div>`;
+  const geo = frame.querySelector(".geography"),
+    info = frame.querySelector(".mapInfo");
+  function place(label, x, y, cls, choose) {
+    const b = document.createElement("button");
+    b.className = cls;
+    b.style.left = x / 3.6 + "%";
+    b.style.top = y / 3.6 + "%";
+    b.textContent = label;
+    b.onclick = () => {
+      geo
+        .querySelectorAll("button")
+        .forEach((el) => el.setAttribute("aria-pressed", String(el === b)));
+      info.replaceChildren();
+      choose();
+    };
+    geo.append(b);
+    return b;
   }
-  tabs[0].onclick = () => view(false);
-  tabs[1].onclick = () => view(true);
-  view(false);
+  function highlight(key, value) {
+    geo
+      .querySelectorAll(".link")
+      .forEach((line) =>
+        line.classList.toggle("selected", line.dataset[key] === String(value)),
+      );
+  }
+  const cities = chapters.map((c, i) =>
+    place(c.name, pins[i][2], pins[i][3], "pin", () => {
+      highlight("base", i);
+      info.innerHTML =
+        "<span>" +
+        c.place +
+        '</span><button class="primary">' +
+        (i === current ? "Explore" : "Fly to " + c.code) +
+        " →</button>";
+      info.querySelector("button").onclick = () => selectCity(i);
+    }),
+  );
+  for (const [country, x, y] of countries)
+    place(country, x, y, "client", () => {
+      highlight("country", country);
+      for (const [name, region, city, job] of clients) {
+        if (region !== country) continue;
+        const b = document.createElement("button");
+        b.textContent = name + " ↗";
+        b.title = chapters[city].name + " → " + country;
+        b.onclick = () => openWork(job);
+        info.append(b);
+      }
+    });
+  cities[current].click();
 }

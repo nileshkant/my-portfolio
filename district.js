@@ -4,8 +4,9 @@ import * as T from "three";
 import { tools, batch, colors, road, spots, water } from "./geometry.js";
 import { landmark, sign } from "./landmarks.js";
 
-export function district(index, scene, random, bounds) {
+export function district(index, scene, random, bounds, assemble = batch) {
   const land = new T.Group();
+  land.templates = new Map();
   scene.add(land);
   const { box, cyl, oval, pole, mesh } = tools(land),
     { ink, brass, red, ivory, wood, glass } = colors;
@@ -61,7 +62,7 @@ export function district(index, scene, random, bounds) {
         y - (i + 0.5) * h,
         z,
       );
-      cloth.flex = (X) => -(X - x) * 0.172;
+      cloth.flex = [1, x];
     }
     for (let j = 0; j < 24; j++) {
       const a = (j * Math.PI) / 12;
@@ -76,7 +77,7 @@ export function district(index, scene, random, bounds) {
         0x092866,
         4,
       );
-      spoke.flex = (X) => -(X - x) * 0.172;
+      spoke.flex = [1, x];
     }
     for (let j = 0; j < 2; j++)
       mesh(
@@ -85,7 +86,7 @@ export function district(index, scene, random, bounds) {
         x + w * 0.5,
         y - 1.5 * h,
         z + (j ? 0.008 : -0.008),
-      ).flex = (X) => -(X - x) * 0.172;
+      ).flex = [1, x];
   }
   const plaza = [0x997759, 0xb07952, 0xc08568, 0x888479][index];
   box(0, -0.61, -15, 126, 1.17, 60, plaza);
@@ -120,7 +121,14 @@ export function district(index, scene, random, bounds) {
       0.34,
       index === 1 ? 0xb96142 : 0xc39767,
     );
+  const landmarkStart = land.children.length;
   landmark(index, land, scene, bloom, flag);
+  const monument = {
+    landmark: true,
+    box: new T.Box3(new T.Vector3(-8, -1, -8), new T.Vector3(8, 15, 8)),
+  };
+  for (let i = landmarkStart; i < land.children.length; i++)
+    land.children[i].front = monument;
   // Carved railings, warm lanterns and flower beds along the promenade.
   const pools = [];
   function pool(x, y, z, w, d, power) {
@@ -168,7 +176,7 @@ export function district(index, scene, random, bounds) {
     if (j % 4 === 0) lamp(x, 14.69, -1, 2.27);
   }
   spots.forEach(([x, z], i) =>
-    lamp(x * 1.069 + (i === 0 ? 2.04 : 0), z * 1.069, i),
+    lamp(x * 1.069 + (i === 0 ? 2.04 : i === 8 ? 1.86 : 0), z * 1.069, i),
   );
   for (let j = 0; j < 16; j++) {
     const a = ((j + 0.5) * tau) / 16,
@@ -235,7 +243,7 @@ export function district(index, scene, random, bounds) {
         clr[Math.floor(i / 4)],
         1,
       );
-      leaf.flex = (_, y) => Math.max(0, y - h * 0.25) * 0.048;
+      leaf.flex = [2, h * 0.25];
     }
   }
   for (let i = 0; i < 47; i++) {
@@ -243,8 +251,7 @@ export function district(index, scene, random, bounds) {
       r = 14.04 + random() * 3.25,
       x = Math.sin(a) * r,
       z = Math.cos(a) * r;
-    if (z < 12.3 && Math.abs(x) > 4 && z < 7.4)
-      tree(x, z, 2.6 + random() * 3.3);
+    if (z > -4 && Math.abs(x) > 4 && z < 7.4) tree(x, z, 2.6 + random() * 3.3);
   }
   for (const s of [-1, 1]) {
     for (let j = 0; j < 4; j++)
@@ -255,27 +262,169 @@ export function district(index, scene, random, bounds) {
   }
   // Bazaar fronts have continuous awnings, projecting balconies and hand-set signs.
   const shopNames = [
-    ["CHAI", "CONNAUGHT", "किताबें", "DELHI"],
-    ["लिट्टी", "PATNA", "BOOKS", "चाय"],
-    ["JOHARI", "मिठाई", "KULFI", "बाज़ार"],
-    ["COFFEE", "DARSHINI", "METRO", "BOOKS"],
-  ][index];
-  function shop(x, z, j, rot) {
+    "CITY SQUARE",
+    "CHAI",
+    "CAREER",
+    "TRADING",
+    "WORKSHOP",
+    "GARDEN",
+    "THE FAULT",
+    "HALL OF FAME",
+    "POST OFFICE",
+  ];
+  const awnings = [
+    0x2b6f68, 0xa54532, 0x334868, 0x30434d, 0x964329, 0x467443, 0x674769,
+    0xb27936, 0x922e23,
+  ];
+  function shop(x, z, stop, main = false) {
+    const first = land.children.length;
     const wall =
         index === 2
           ? pick([0xcf6946, 0xee9768, 0xe68867])
           : pick([0xe2ab6c, 0xc57555, 0x669395, 0xa59578]),
-      height = 3.25 + random() * 2.64;
+      height =
+        [5.3, 3.65, 5.1, 5.38, 4.94, 3.6, 4.86, 5.28, 3.7][stop] +
+        random() * 0.16;
     const w = 3.4;
+    const trim = awnings[stop];
+    // The roofline and signs stay legible from the opposite pavement.
+    if (stop === 0 || stop === 7) {
+      cyl(x, height + 0.48, z, 0.96, 0.96, 0.69, wall, 32);
+      oval(x, height + 0.82, z, 0.96, 0.66, 0.96, trim, 3);
+      cyl(x, height + 1.55, z, 0.024, 0.059, 0.36, brass);
+      oval(x, height + 1.77, z, 0.082, 0.082, 0.082, brass);
+    }
+    for (let j = -3; j <= 3; j++) {
+      box(x + j * 0.48, height + 0.43, z + 1.62, 0.065, 0.46, 0.068, trim);
+    }
+    box(x, height + 0.66, z + 1.62, 3.28, 0.056, 0.09, trim);
+    if (stop === 6) {
+      pole([x, height, z], [x, height + 1.74, z], 0.041, ink);
+      for (let i = 0; i < 4; i++)
+        box(
+          x,
+          height + 0.77 + i * 0.246,
+          z,
+          1.36 - i * 0.21,
+          0.04,
+          0.05,
+          ivory,
+        );
+      oval(x, height + 1.75, z, 0.068, 0.068, 0.068, red, 1, true);
+    } else if (stop === 5 || stop === 1 || stop === 4) {
+      for (let j = -2; j <= 2; j++) {
+        cyl(x + j * 0.56, height + 0.4, z + 1.13, 0.19, 0.135, 0.33, 0xb55f37);
+        oval(
+          x + j * 0.56,
+          height + 0.69,
+          z + 1.13,
+          0.26,
+          0.36 + 0.09 * Math.cos(j * 2),
+          0.24,
+          0x448657,
+          2,
+        );
+      }
+    } else if (stop === 8 || stop === 2) {
+      box(x, height + 0.69, z, 1.64, 0.96, 1.68, wall);
+      box(x, height + 1.22, z, 1.89, 0.14, 1.9, ivory);
+    }
     box(x, height * 0.5, z, w, height, 3.2, wall);
     box(x, height, z, w + 0.29, 0.162, 3.42, ivory);
     for (const s of [-1, 1]) {
       box(x + s * 1.416, 1.31, z + 1.61, 0.19, 2.67, 0.21, ivory);
-      box(x + s * 0.67, 1, z + 1.61, 1.18, 1.91, 0.043, 0x613723);
-      box(x + s * 0.67, 1.21, z + 1.63, 0.99, 1.194, 0.043, glass, 0, true);
-      for (let k = 0; k < 3; k++)
-        box(x + s * 0.67, 1 + k * 0.28, z + 1.66, 1.04, 0.032, 0.03, wood);
-      if (height > 4.27) box(x + s * 0.74, 3.56, z + 1.63, 0.762, 1, 0.08, ink);
+      // Lit display cases and recessed shop doors.
+      const u = x + s * 0.67;
+      box(u, 1, z + 1.63, 1.19, 1.99, 0.08, wood);
+      box(
+        u,
+        1.21,
+        z + 1.68,
+        1.06,
+        1.31,
+        0.03,
+        stop === 3 || stop === 6 ? 0x72aab4 : 0xffbb67,
+        0,
+        true,
+      );
+      box(u, 0.32, z + 1.684, 0.94, 0.34, 0.035, trim);
+      box(u, 1.69, z + 1.712, 1.09, 0.045, 0.055, wood);
+      for (let i = -1; i <= 1; i++)
+        box(u + i * 0.27, 1.79, z + 1.71, 0.026, 0.17, 0.04, wood);
+      if (s < 0) {
+        box(u, 1.11, z + 1.71, 0.046, 1.15, 0.053, wood);
+        box(u + 0.49, 1.02, z + 1.749, 0.033, 0.25, 0.052, brass);
+      } else {
+        box(u, 0.62, z + 1.782, 1.12, 0.068, 0.284, wood);
+        if (stop === 4 || stop === 3 || stop === 6) {
+          box(u, 1.1, z + 1.74, 0.89, 0.56, 0.073, ink);
+          box(u, 1.1, z + 1.789, 0.812, 0.485, 0.03, 0x193953);
+          box(u, 0.744, z + 1.74, 0.074, 0.182, 0.084, ink);
+          for (let k = -7; k <= 7; k++) {
+            const h = 0.05 + 0.31 * Math.abs(Math.sin(k * 1.87 + stop));
+            box(
+              u + 0.049 * k,
+              0.912 + h * 0.5,
+              z + 1.808,
+              0.026,
+              h,
+              0.016,
+              k % 3 ? 0x60f4ca : 0xff9970,
+              0,
+              true,
+            );
+          }
+        } else {
+          for (let row = 0; row < 2; row++) {
+            box(u, 0.985 + row * 0.352, z + 1.747, 1.1, 0.037, 0.206, wood);
+            for (let j = 0; j < 6; j++) {
+              const h = 0.12 + 0.15 * Math.abs(Math.sin(row * 35 + j * 12));
+              const X = u - 0.433 + j * 0.172,
+                Y = 0.661 + row * 0.352;
+              if (stop === 1)
+                cyl(X, Y + 0.085, z + 1.762, 0.064, 0.048, 0.17, ivory, 12);
+              else
+                box(
+                  X,
+                  Y + h * 0.5,
+                  z + 1.753,
+                  0.128,
+                  h,
+                  0.122,
+                  awnings[(j + stop + row) % 9],
+                );
+            }
+          }
+        }
+      }
+      box(x + s * 1.42, 0.174, z + 1.685, 0.297, 0.29, 0.238, trim);
+      if (height > 4.27) {
+        const U = x + s * 0.78;
+        box(U, 3.97, z + 1.635, 0.97, 1.17, 0.09, ivory);
+        box(U, 3.96, z + 1.695, 0.836, 1.062, 0.045, ink);
+        for (const a of [-1, 1])
+          for (const b of [-1, 1])
+            box(
+              U + a * 0.192,
+              3.96 + b * 0.244,
+              z + 1.728,
+              0.332,
+              0.442,
+              0.026,
+              a === b ? 0x416073 : 0x334e60,
+            );
+        box(U, 3.37, z + 1.72, 1.1, 0.083, 0.32, ivory);
+        box(U, 4.6, z + 1.71, 1.08, 0.079, 0.28, trim);
+        for (let i = -3; i <= 3; i++)
+          box(U + i * 0.14, 3.6, z + 1.866, 0.024, 0.41, 0.028, ink);
+        box(U, 3.81, z + 1.86, 1.01, 0.042, 0.038, ink);
+      }
+    }
+    box(x, 2.87, z + 1.626, 2.9, 0.688, 0.039, brass);
+    if (stop === 8) {
+      cyl(x + 1.28, 0.66, z + 2.04, 0.216, 0.216, 1.27, red, 24);
+      oval(x + 1.28, 1.285, z + 2.04, 0.234, 0.13, 0.234, red, 2);
+      box(x + 1.28, 1.13, z + 2.246, 0.21, 0.069, 0.04, ink);
     }
     // Recessed first-floor windows and parapet cornices wrap the side streets.
     for (const side of [-1, 1]) {
@@ -293,31 +442,54 @@ export function district(index, scene, random, bounds) {
     }
     for (const y of [height - 0.27, height + 0.22])
       box(x, y, z, 3.57, 0.108, 3.44, 0xb67e56);
-    for (let k = -5; k <= 5; k++)
-      box(
-        x + k * 0.298,
-        2.29,
-        z + 1.94,
-        0.303,
-        0.099,
-        0.905,
-        k % 2 ? red : ivory,
-      ).rotation.x = 0.31;
+    if ([0, 2, 3, 7].includes(stop)) {
+      box(x, 2.334, z + 1.91, 3.32, 0.156, 0.744, trim);
+      box(x, 2.282, z + 2.287, 3.29, 0.026, 0.026, brass);
+      for (const d of [-1, 1]) {
+        cyl(x + d * 1.44, 1.12, z + 2.04, 0.081, 0.118, 2.25, ivory, 16);
+        cyl(x + d * 1.44, 2.19, z + 2.04, 0.159, 0.093, 0.157, brass, 16);
+      }
+    } else
+      for (let k = -5; k <= 5; k++)
+        box(
+          x + k * 0.298,
+          2.29,
+          z + 1.94,
+          0.303,
+          0.099,
+          0.905,
+          k % 2 ? trim : ivory,
+        ).rotation.x = 0.31;
     sign(
       scene,
       x,
       2.87,
-      z + 1.63,
+      z + 1.654,
       2.8,
       0.61,
-      shopNames[j % 4],
-      "#412731",
+      shopNames[stop],
+      "#" + trim.toString(16).padStart(6, "0"),
       "#ffd285",
     );
+    const front = {
+      stop,
+      x,
+      z,
+      height,
+      main,
+      box: new T.Box3(
+        new T.Vector3(x - 1.87, -0.05, z - 1.8),
+        new T.Vector3(x + 1.87, height + 1.9, z + 2.5),
+      ),
+    };
+    for (let i = first; i < land.children.length; i++)
+      land.children[i].front = front;
   }
-  for (let j = 0; j < 11; j++) shop((j - 5) * 3.64, -16, j);
+  for (let j = 0; j < 11; j++)
+    shop((j - 5) * 3.76, -16, (j + 8) % 9, j >= 1 && j <= 9);
   for (const s of [-1, 1])
-    for (let j = 0; j < 3; j++) shop((15 + j * 3.55) * s, 4.4, j + 1);
+    for (let j = 0; j < 3; j++)
+      shop((15 + j * 3.76) * s, 4.4, (s < 0 ? 1 : 4) + j);
   // The skyline is kept low around the landmark.
   for (let i = 0; i < 96; i++) {
     const a = i * 2.4,
@@ -407,23 +579,23 @@ export function district(index, scene, random, bounds) {
   }
   let train;
   if (index === 3) {
-    box(0, 4.32, -12.76, 58, 0.53, 1.84, 0x8f919b);
+    box(0, 4.32, -19.76, 58, 0.53, 1.84, 0x8f919b);
     for (let i = -5; i <= 5; i++) {
       const x = i * 5.6 + 2.8;
-      bounds.box(x, -12.76, 0.245, 0.29);
-      box(x, 2.12, -12.76, 0.49, 4.21, 0.58, 0x777887);
+      bounds.box(x, -19.76, 0.245, 0.29);
+      box(x, 2.12, -19.76, 0.49, 4.21, 0.58, 0x777887);
     }
     train = new T.Group();
     scene.add(train);
     const metro = tools(train);
     for (let j = 0; j < 4; j++) {
-      metro.box(j * 4.76, 5.28, -12.76, 4.67, 1.41, 1.52, 0xd4d2cd, 0.16);
-      metro.box(j * 4.76, 4.91, -11.99, 4.65, 0.21, 0.042, 0x9d417b);
+      metro.box(j * 4.76, 5.28, -19.76, 4.67, 1.41, 1.52, 0xd4d2cd, 0.16);
+      metro.box(j * 4.76, 4.91, -18.99, 4.65, 0.21, 0.042, 0x9d417b);
       for (let k = 0; k < 6; k++)
         metro.box(
           j * 4.76 - 1.83 + k * 0.717,
           5.484,
-          -11.998,
+          -18.998,
           0.53,
           0.46,
           0.029,
@@ -442,31 +614,8 @@ export function district(index, scene, random, bounds) {
     vehicles.push({ g, a: (i * Math.PI) / 2 + 0.54 });
   }
   const bustle = street(index, scene, land, random, bounds);
-  batch(land, time);
-  // Bake pools of tungsten light into the paving and the uplights into masonry.
-  for (const obj of land.children) {
-    if (obj.material.isMeshBasicMaterial) continue;
-    const pos = obj.geometry.attributes.position,
-      attr = obj.geometry.attributes.color;
-    for (let i = 0; i < pos.count; i++) {
-      const x = pos.getX(i),
-        z = pos.getZ(i),
-        y = pos.getY(i);
-      const d = Math.hypot(x, z);
-      if (d < 8 && y > 0.15) {
-        const warm =
-          1 +
-          0.63 * Math.max(0, Math.sin(x * 2.22 + 1.44)) +
-          0.26 * Math.cos(y * 0.94);
-        attr.setXYZ(
-          i,
-          attr.getX(i) * warm,
-          attr.getY(i) * warm * 0.95,
-          attr.getZ(i) * warm * 0.84,
-        );
-      }
-    }
-  }
+  assemble(land, time);
+  delete land.templates;
   for (let j = -2; j <= 2; j++) {
     pool(j * 1.65, 0.169, 2.16, 4, 4, 0.41);
   }

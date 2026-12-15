@@ -1,3 +1,5 @@
+import { captureFronts, storefronts } from "./storefront.js";
+import { assembleCity } from "./scenery.js";
 import { advance, hitsCab, barriers } from "./collisions.js";
 import * as T from "three";
 import { road, spots, stops } from "./geometry.js";
@@ -7,7 +9,7 @@ import { airplane } from "./flight.js";
 import { walker, cab } from "./travelers.js";
 import { tide } from "./tide.js";
 
-export function cityWorld({
+export async function cityWorld({
   names,
   labels,
   chapter,
@@ -29,6 +31,7 @@ export function cityWorld({
     routes = $("#routes");
   const renderer = new T.WebGLRenderer({
       antialias: true,
+      stencil: true,
       alpha: true,
       powerPreference: "high-performance",
     }),
@@ -37,6 +40,7 @@ export function cityWorld({
   canvas.setAttribute("aria-label", "Interactive city view");
   const scene = new T.Scene(),
     cam = new T.PerspectiveCamera(32, 1, 0.035, 180);
+  cam.layers.enable(1);
   const sky = new T.HemisphereLight(0xffeee6, 0xaf9bb6, 1.47),
     sun = new T.DirectionalLight(0xffcb89, 2.45),
     rim = new T.DirectionalLight(0xff9564, 2.45);
@@ -61,19 +65,29 @@ export function cityWorld({
   sun.shadow.bias = -0.0002;
   let seed = 71;
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const cityRoot = new T.Group();
-  scene.add(cityRoot);
-  let bounds;
-  function build() {
-    seed = 71 + city * 217;
-    bounds = barriers(city);
-    return district(city, cityRoot, random, bounds);
+  async function prepare(index) {
+    const start = performance.now();
+    const root = new T.Group(),
+      bounds = barriers(index);
+    let ready;
+    seed = 71 + index * 217;
+    const animate = district(index, root, random, bounds, (land, wind) => {
+      const buildings = captureFronts(land);
+      ready = assembleCity(land, wind).then(() => storefronts(land, buildings));
+    });
+    performance.measure("district", { start });
+    const shops = await ready;
+    return { root, bounds, animate, shops };
   }
-  let animate = build();
+  const initial = prepare(city);
+  // Give input and the loading UI a paint opportunity between setup tasks.
+  if (globalThis.scheduler?.yield) await scheduler.yield();
   const flightView = airplane(scene);
   const explorer = walker(scene),
     car = cab(scene),
     ocean = tide(renderer, scene, cam, random);
+  let { root: cityRoot, bounds, animate, shops } = await initial;
+  scene.add(cityRoot);
   const player = explorer.body,
     p = player.position;
   const keys = new Set(),
@@ -153,16 +167,29 @@ export function cityWorld({
   }
   updateLocation();
   function fly(i) {
-    if (flight) return;
+    if (flight || i === city) return;
     if (state === "ride") endRide(false);
+    browse(false);
+    hovered = null;
     $("#toast").hidePopover?.();
-    flight = { i, elapsed: 0, origin: city };
-    $("#ticket").textContent =
-      chapters[city].code +
-      "　✈　" +
-      chapters[i].code +
-      "　·　" +
-      chapters[i].name;
+    const journey = (flight = { i, elapsed: 0, origin: city });
+    new Promise((resolve) => requestAnimationFrame(resolve))
+      .then(() => prepare(i))
+      .then((destination) => {
+        journey.destination = destination;
+        if (journey.skip) finish();
+      })
+      .catch((error) => {
+        console.error(error);
+        flightView(1, cam);
+        flight = null;
+        document.body.classList.remove("flying");
+        toast("Couldn’t load that city. Please try again.");
+      });
+    $("#ticket small").textContent =
+      chapters[city].code + "　✈　" + chapters[i].code;
+    $("#ticket strong").textContent = chapters[i].name;
+    $("#ticket i").style.transform = "scaleX(0)";
     document.body.classList.add("flying");
     keys.clear();
     goal = null;
@@ -173,15 +200,17 @@ export function cityWorld({
       o.material?.map?.dispose();
       o.material?.dispose();
     });
-    cityRoot.clear();
+    scene.remove(cityRoot);
     city = i;
-    animate = build();
+    ({ root: cityRoot, bounds, animate, shops } = flight.destination);
+    scene.add(cityRoot);
+    animate(t, lit, phase, 0, null);
     explorer.setCity(city);
     put(spots[0]);
     heading = 0;
     pitch = 0.16;
     player.rotation.y = 0;
-    angle = -0.28;
+    angle = -0.3;
     placeCab(angle);
     saveCity(i);
     savePosition(spots[0]);
@@ -189,6 +218,11 @@ export function cityWorld({
   }
   function finish() {
     if (!flight) return;
+    if (!flight.destination) {
+      flight.skip = true;
+      $("#hint").textContent = "Preparing arrival…";
+      return;
+    }
     if (city !== flight.i) land(flight.i);
     flightView(1, cam);
     flight = null;
@@ -220,7 +254,7 @@ export function cityWorld({
     moved = false,
     heading = 0,
     pitch = 0.24,
-    angle = -0.24,
+    angle = -0.3,
     entry = 0,
     last = 0,
     t = 0,
@@ -244,6 +278,148 @@ export function cityWorld({
   }
   resize();
   addEventListener("resize", resize);
+  const strip = $("#streetNav"),
+    shopLabel = $("#shopLabel");
+  let browsing = false,
+    selected = 0,
+    scrollAt = 0,
+    blend = 0,
+    hovered = null,
+    pointerDirty = false,
+    edgeWidth = 0,
+    lastPick = -1,
+    lastEdge = null;
+  const shopEye = new T.Vector3(),
+    shopLook = new T.Vector3();
+  function browse(on, index = selected) {
+    if (!browsing && on) scrollAt = index;
+    if (on && (state !== "walk" || flight)) return;
+    browsing = on;
+    hovered = null;
+    goal = null;
+    keys.clear();
+    document.body.classList.toggle("browsing", on);
+    if (!on) {
+      $("#buildingTip").hidden = true;
+      shops.highlight(null, 0);
+      canvas.style.cursor = "";
+      return;
+    }
+    selected = clamp(index, 0, names.length - 1);
+    shopLabel.textContent = labels[selected] + "  ↗";
+    strip.querySelectorAll(".station").forEach((el, i) => {
+      el.setAttribute("aria-pressed", String(i === selected));
+      el.classList.toggle("visited", !!lit(i));
+    });
+    $("#streetPrev").disabled = selected === 0;
+    $("#streetNext").disabled = selected === names.length - 1;
+  }
+  $("#browse").onclick = () => browse(true, Math.max(near, 0));
+  $("#leaveStreet").onclick = () => browse(false);
+  $("#streetPrev").onclick = () => browse(true, selected - 1);
+  $("#streetNext").onclick = () => browse(true, selected + 1);
+  shopLabel.onclick = () => visit(selected);
+  labels.forEach((title, i) => {
+    const b = document.createElement("button");
+    b.className = "station";
+    b.title = b.ariaLabel = title;
+    b.onclick = () => browse(true, i);
+    $("#stations").append(b);
+  });
+  let wheelTime = -Infinity;
+  addEventListener(
+    "wheel",
+    (e) => {
+      if (e.ctrlKey || Math.abs(e.deltaY) < 6) return;
+      if (
+        state === "overview" &&
+        !world.hidden &&
+        !flight &&
+        !$("dialog[open]") &&
+        e.deltaY > 0
+      ) {
+        $("#start").click();
+      }
+      if (!active()) return;
+      e.preventDefault();
+      if (performance.now() - wheelTime < 430) return;
+      wheelTime = performance.now();
+      browse(true, browsing ? selected + Math.sign(e.deltaY) : 0);
+    },
+    { passive: false },
+  );
+  function focusStreet(dt) {
+    blend = reduced
+      ? Number(browsing)
+      : clamp(blend + (browsing ? 1 : -1) * dt * 0.92, 0, 1);
+    if (Math.abs(blend - Number(browsing)) < 0.002) blend = Number(browsing);
+    scrollAt = reduced
+      ? selected
+      : T.MathUtils.damp(scrollAt, selected, 7.4, dt);
+    if (!blend) return;
+    const x = (scrollAt - 4) * 3.76;
+    const u = blend * blend * (3 - 2 * blend);
+    const distance = cam.aspect < 0.85 ? 9.7 : 9.45;
+    shopEye.set(x + 1.65 + look.x * 0.52, 5.2 + look.y * 0.4, -15 + distance);
+    shopLook.set(x, 2.89, -15);
+    cam.position.lerp(shopEye, u);
+    cam.position.y += Math.sin(u * Math.PI) * 15;
+    focus.lerp(shopLook, u);
+    cam.lookAt(focus);
+    cam.fov = lerp(cam.fov, cam.aspect < 0.85 ? 60 : 51, u);
+    cam.clearViewOffset();
+    cam.updateProjectionMatrix();
+  }
+  function pickFront() {
+    cast.setFromCamera({ x: pointer.x * 2, y: -pointer.y * 2 }, cam);
+    const taxiHit = browsing
+      ? null
+      : cast.intersectObject(car.outside, true)[0];
+    cast.far = taxiHit?.distance ?? Infinity;
+    const building = shops.pick(cast, !browsing);
+    cast.far = Infinity;
+    return building;
+  }
+  function updateOutline(dt) {
+    if (
+      pointerDirty &&
+      active() &&
+      !drag &&
+      (browsing ? blend === 1 : entry === 1 && t - lastPick > 0.08)
+    ) {
+      lastPick = t;
+      hovered = pickFront();
+      pointerDirty = false;
+    }
+    const item =
+      active() && !drag
+        ? hovered ||
+          (browsing &&
+            blend > 0.85 &&
+            shops.fronts.find((b) => b.main && b.stop === selected))
+        : null;
+    if (lastEdge !== item) edgeWidth = 0;
+    lastEdge = item;
+    edgeWidth = reduced ? 3 : T.MathUtils.damp(edgeWidth, 3, 17, dt);
+    shops.highlight(item, edgeWidth);
+    if (browsing && blend === 1 && Math.abs(scrollAt - selected) < 0.025) {
+      if (strip.dataset.focused !== String(selected))
+        strip.dataset.focused = String(selected);
+    } else if (strip.hasAttribute("data-focused")) delete strip.dataset.focused;
+    canvas.style.cursor = hovered ? "pointer" : browsing ? "grab" : "";
+    const tip = $("#buildingTip");
+    tip.hidden = !hovered || !item;
+    if (!tip.hidden) {
+      tip.textContent =
+        (hovered.landmark ? chapters[city].place : labels[hovered.stop]) +
+        "  ↗";
+      tip.style.left =
+        clamp((pointer.x + 0.5) * innerWidth, 85, innerWidth - 85) + "px";
+      tip.style.top =
+        clamp((pointer.y + 0.5) * innerHeight - 52, 75, innerHeight - 80) +
+        "px";
+    }
+  }
   function active() {
     return !flight && !world.hidden && !$("dialog[open]") && state === "walk";
   }
@@ -267,6 +443,7 @@ export function cityWorld({
   put(position && walkable(...position) ? position : spots[0]);
   function enter() {
     if (flight) finish();
+    browse(false);
     if (state === "overview") {
       state = "walk";
       entry = reduced ? 1 : 0;
@@ -284,11 +461,11 @@ export function cityWorld({
     player.rotation.y = heading;
     savePosition(spots[i]);
   }
-  function placeCab(a, dir = 1) {
+  function placeCab(a) {
     const [x, z] = road(a, 10.83);
     car.body.position.set(x, 0.045, z);
     car.body.rotation.order = "YXZ";
-    car.body.rotation.set(0, a - pi / 2 + (dir < 0 ? pi : 0), 0);
+    car.body.rotation.set(0, a - pi / 2, 0);
   }
   placeCab(angle);
   function endRide(arrive) {
@@ -301,6 +478,11 @@ export function cityWorld({
       heading = i === 0 ? 0 : Math.atan2(p.x, p.z) + 0.85;
       player.rotation.y = heading;
       savePosition(spots[i]);
+      if (!reduced)
+        canvas.animate([{ opacity: 0 }, { opacity: 1 }], {
+          duration: 320,
+          easing: "ease-out",
+        });
       toast(names[i] + " · " + labels[i]);
     }
     route = null;
@@ -310,7 +492,7 @@ export function cityWorld({
     car.inside.visible = false;
     car.outside.visible = true;
     player.visible = true;
-    if (arrive) angle -= 0.31;
+
     placeCab(angle);
   }
   function ride(i) {
@@ -320,14 +502,13 @@ export function cityWorld({
     keys.clear();
     const from = angle,
       diff = delta(stops[i] - from);
-    const distance =
-      Math.abs(diff) < 0.28 ? diff + (diff < 0 ? -2 * pi : 2 * pi) : diff;
+    const distance = diff < 0.28 ? diff + 2 * pi : diff;
     route = {
       index: i,
       from,
       distance,
       elapsed: 0,
-      duration: 3 + Math.abs(distance) * 2.75,
+      duration: 2.3 + distance * 1.65,
     };
     car.setRoute(names[i].toUpperCase());
     state = "ride";
@@ -336,10 +517,16 @@ export function cityWorld({
     car.inside.visible = true;
     pointer.set(0, 0);
     world.classList.add("riding");
+    if (!reduced)
+      canvas.animate([{ opacity: 0 }, { opacity: 1 }], {
+        duration: 390,
+        easing: "ease-out",
+      });
   }
-  function hail() {
+  function hail(parked = false) {
     if (state !== "walk") return;
-    angle = Math.atan2(p.x, p.z);
+    browse(false);
+    if (!parked) angle = Math.atan2(p.x, p.z) - 0.2;
     placeCab(angle);
     if (hitsCab(p.x, p.z, 0.55, car.body)) {
       angle -= 0.28;
@@ -361,7 +548,7 @@ export function cityWorld({
     $("#stops").append(b);
   });
   $("#cancel").onclick = () => routes.close();
-  taxi.onclick = hail;
+  taxi.onclick = () => hail();
   hint.onclick = () => {
     if (flight) return finish();
     if (state === "ride") return endRide(true);
@@ -380,6 +567,13 @@ export function cityWorld({
     }
     if (state === "ride" && e.code === "Escape") return endRide(true);
     if (!active()) return;
+    if (browsing) {
+      if (e.code === "Escape") browse(false);
+      else if (["ArrowLeft", "ArrowRight"].includes(e.code))
+        browse(true, selected + (e.code === "ArrowRight" ? 1 : -1));
+      else if (e.code === "KeyE") visit(selected);
+      return;
+    }
     if (e.code === "KeyT") return hail();
     if (e.code === "KeyE" && !e.repeat && near >= 0) return visit(near);
     if (e.code.startsWith("Arrow")) e.preventDefault();
@@ -389,12 +583,15 @@ export function cityWorld({
   addEventListener("keyup", (e) => keys.delete(e.code));
   addEventListener("blur", () => keys.clear());
   addEventListener("pointermove", (e) => {
+    pointerDirty = e.target === canvas;
+    if (!pointerDirty) hovered = null;
     pointer.set(e.clientX / innerWidth - 0.5, e.clientY / innerHeight - 0.5);
     if (!drag || drag.id !== e.pointerId || !active()) return;
     const x = e.clientX - drag.x,
       y = e.clientY - drag.y;
     if (Math.abs(x) + Math.abs(y) > 4) drag.pan = true;
     if (drag.pan) {
+      if (browsing) return;
       heading = drag.heading - x * 0.006;
       pitch = clamp(drag.pitch + y * 0.004, -0.055, 0.54);
       goal = null;
@@ -410,8 +607,25 @@ export function cityWorld({
   canvas.onpointerup = (e) => {
     if (!drag || !active()) return;
     const pan = drag.pan;
+    const swipe = drag.x - e.clientX,
+      dragY = drag.y - e.clientY;
     drag = null;
-    if (pan) return;
+    if (pan) {
+      const travel = Math.abs(swipe) > Math.abs(dragY) ? swipe : dragY;
+      if (browsing && Math.abs(travel) > 38)
+        browse(true, selected + Math.sign(travel));
+      return;
+    }
+    pointer.set(e.clientX / innerWidth - 0.5, e.clientY / innerHeight - 0.5);
+    const front = pickFront();
+    if (front) {
+      if (front.landmark) return chapter(chapters[city]);
+      if (browsing) browse(true, front.stop);
+      hovered = null;
+      visit(front.stop);
+      return;
+    }
+    if (browsing) return;
     cast.setFromCamera(
       {
         x: (e.clientX / innerWidth) * 2 - 1,
@@ -419,7 +633,7 @@ export function cityWorld({
       },
       cam,
     );
-    if (cast.intersectObject(car.outside, true).length) return hail();
+    if (cast.intersectObject(car.outside, true).length) return hail(true);
     for (let d = 0.1; d < 42; d += 0.085) {
       const at = cast.ray.at(d, projected);
       if (at.y <= floor(at.x, at.z)) {
@@ -447,7 +661,7 @@ export function cityWorld({
   };
   const held = (k) => Number(keys.has(k));
   function walk(dt) {
-    if (!active()) {
+    if (!active() || browsing || blend > 0.1) {
       keys.clear();
       return 0;
     }
@@ -480,6 +694,7 @@ export function cityWorld({
       }
       return 0;
     }
+    hovered = null;
     const step = Math.min(speed * dt, len) / len;
     const [X, Z] = advance(p.x, p.z, x * step, z * step, walkable);
     if (X === p.x && Z === p.z) {
@@ -507,22 +722,26 @@ export function cityWorld({
       const u = Math.min(1, route.elapsed / route.duration);
       const ease = u - Math.sin(2 * pi * u) / (2 * pi);
       angle = route.from + route.distance * ease;
-      placeCab(angle, Math.sign(route.distance));
+      placeCab(angle);
       car.charm.rotation.z =
         0.19 * Math.sin(t * 4) +
         Math.sign(route.distance) * 0.17 * Math.sin(u * pi);
       car.body.updateMatrixWorld();
       const narrow = cam.aspect < 0.85;
+      // Look along the bend instead of straight out over the pavement.
+      const boarding = reduced
+        ? 0
+        : 1 - T.MathUtils.smootherstep(route.elapsed, 0, 0.7);
       cam.position
         .set(
-          narrow ? -0.077 : -0.316,
-          1.012 + 0.008 * Math.sin(t * 8),
-          narrow ? 0.32 : 0.18,
+          (narrow ? -0.077 : -0.316) - 0.17 * boarding,
+          1.012 + 0.082 * boarding + 0.008 * Math.sin(t * 8),
+          (narrow ? 0.32 : 0.18) + 0.38 * boarding,
         )
         .applyMatrix4(car.body.matrixWorld);
       target
         .set(
-          narrow ? 0.094 + look.x * 0.23 : -0.31 + look.x * 1.28,
+          narrow ? -0.31 + look.x * 0.35 : -0.84 + look.x * 1.28,
           0.976 - look.y * 0.48,
           -2.1,
         )
@@ -598,6 +817,7 @@ export function cityWorld({
     let nd = 1.86;
     const riding = state === "ride";
     world.classList.toggle("riding", riding);
+    if ((state === "overview" && !flight) || browsing) return;
     const occupied = [];
     const narrow = innerWidth < 760;
     const safeTop = narrow
@@ -666,7 +886,9 @@ export function cityWorld({
         ? names[near] + "　·　" + labels[near]
         : "WASD to walk　·　Drag to look　·　T for taxi";
     const msg = flight
-      ? "Skip flight"
+      ? flight.skip
+        ? "Preparing arrival…"
+        : "Skip flight"
       : riding
         ? "Arrive now · " + names[route.index]
         : entry < 1
@@ -711,8 +933,9 @@ export function cityWorld({
     explorer.animate(t, dt, speed);
     camera(dt, mix);
     if (flight) {
-      flight.elapsed += dt;
+      if (flight.destination || flight.elapsed < 2.6) flight.elapsed += dt;
       const f = flight.elapsed / 5.6;
+      $("#ticket i").style.transform = "scaleX(" + Math.min(1, f) + ")";
       if (f >= 0.5 && city !== flight.i) land(flight.i);
       if (f >= 1) {
         finish();
@@ -722,7 +945,9 @@ export function cityWorld({
         mix = 1;
       }
     }
+    if (!flight && state === "walk") focusStreet(dt);
     cam.updateMatrixWorld();
+    updateOutline(dt);
     updateMarkers();
     const horizon = clamp(
       0.5 +
@@ -732,9 +957,20 @@ export function cityWorld({
       0.79,
     );
     ocean(t, mix, phase, horizon, rim.position);
-    if (!canvas.dataset.ready) canvas.dataset.ready = "true";
+    if (!canvas.dataset.ready) {
+      canvas.dataset.ready = "true";
+      $("#preparing").hidden = true;
+    }
   }
   car.inside.visible = false;
   requestAnimationFrame(frame);
-  return { travel, enter, fly };
+  return {
+    travel,
+    enter,
+    fly,
+    browse,
+    alignStop(i) {
+      if (browsing) browse(true, i);
+    },
+  };
 }

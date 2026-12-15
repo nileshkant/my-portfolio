@@ -808,14 +808,11 @@ body:not(.playing) #count {
   display: block;
   position: absolute;
   z-index: 5;
-  left: 50%;
-  top: 10vh;
+  left: 6vw;
+  top: 9vh;
+  min-width: 160px;
+  text-shadow: 0 2px 16px #041122;
   white-space: nowrap;
-  transform: translateX(-50%);
-  background: #0b1d31df;
-  padding: 14px 32px;
-  border: 1px solid #eebe8c6b;
-  border-radius: 34px;
 }
 .flying #intro,
 .flying footer,
@@ -930,174 +927,6 @@ body:not(.playing) #count {
   }
 }
 
-dialog.atlas {
-  width: min(860px, 95vw);
-  max-height: 91dvh;
-  background: #0b1b2d;
-}
-.atlas .top {
-  background: #0b1b2d;
-  z-index: 4;
-}
-.atlasTabs {
-  display: flex;
-  gap: 7px;
-  margin-bottom: 14px;
-}
-.atlasTabs button {
-  flex: 1;
-  min-height: 40px;
-}
-.atlas button[aria-pressed="true"] {
-  color: #132032;
-  background: var(--gold);
-  border-color: var(--gold);
-}
-.mapBody {
-  display: grid;
-  grid-template-columns: 1.12fr 1fr;
-  align-items: center;
-  gap: 26px;
-  margin-bottom: 20px;
-}
-.geography {
-  width: 100%;
-  position: relative;
-  aspect-ratio: 1;
-  background-color: #091628;
-  background-image:
-    url("/india.svg"), linear-gradient(#6988a113 1px, transparent 1px),
-    linear-gradient(90deg, #6988a113 1px, transparent 1px);
-  background-size:
-    contain,
-    28px 28px,
-    28px 28px;
-  background-position: center;
-  background-repeat: no-repeat, repeat, repeat;
-  border: 1px solid #ffffff1f;
-  border-radius: 14px;
-}
-.geography.globe {
-  background-image:
-    url("/world.svg"), linear-gradient(#6988a113 1px, transparent 1px),
-    linear-gradient(90deg, #6988a113 1px, transparent 1px);
-}
-.geography svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  stroke-width: 1.6;
-  fill: var(--gold);
-  stroke: #071326;
-}
-.geography .arc,
-.geography .lead {
-  stroke: var(--gold);
-  fill: none;
-  stroke-dasharray: 4 4;
-}
-.geography .lead {
-  stroke-width: 1;
-  stroke-dasharray: none;
-}
-.geography .target {
-  fill: #ff977c;
-}
-.geography .pin {
-  position: absolute;
-  transform: translate(-50%, -50%);
-  padding: 0 10px;
-  min-height: 30px;
-  font-size: 13px;
-  background: #091426;
-  border-color: #ffda94aa;
-  white-space: nowrap;
-}
-.mapInfo h3 {
-  margin: 8px 0;
-  font: 36px/1.05 "Instrument Serif";
-}
-.mapInfo p {
-  color: #c7d6e8;
-  line-height: 1.55;
-  margin: 16px 0;
-}
-.clientRows {
-  display: grid;
-  gap: 3px;
-  margin: 10px 0;
-}
-.clientRows button {
-  min-height: 33px;
-  border: 0;
-  justify-content: space-between;
-  background: #203349;
-  border-radius: 6px;
-  padding: 0 10px;
-  font-size: 13px;
-}
-.clientRows button span {
-  opacity: 0.86;
-}
-#places {
-  grid-template-columns: repeat(3, 1fr);
-  gap: 7px;
-  margin: 12px 0 16px;
-}
-#places button {
-  padding: 9px 13px;
-  line-height: 1.3;
-}
-#places b,
-.connection,
-.prop {
-  color: var(--gold);
-}
-#places small {
-  display: block;
-  font-size: 12px;
-  letter-spacing: 0;
-  text-transform: none;
-  color: #bac9da;
-}
-@media (max-width: 700px) {
-  .mapBody {
-    grid-template-columns: 1fr;
-    gap: 10px;
-  }
-  .geography {
-    max-width: 380px;
-    margin: auto;
-  }
-  .geography.globe {
-    aspect-ratio: 2;
-  }
-  .mapInfo p {
-    font-size: 14px;
-    margin: 9px 0;
-  }
-  .mapInfo h3 {
-    font-size: 29px;
-  }
-  .atlasTabs button {
-    font-size: 12px;
-    padding: 0 4px;
-  }
-  .geography .pin {
-    font-size: 11px;
-    padding: 0 7px;
-  }
-  #places {
-    grid-template-columns: 1fr 1fr;
-  }
-  #places button {
-    padding: 7px;
-  }
-  .atlas .top {
-    padding: 6px 0;
-  }
-}
 #world .marker {
   width: 150px;
   border-radius: 10px;
@@ -1239,4 +1068,615 @@ dialog.atlas {
   border-radius: 5px;
   z-index: 1;
   white-space: nowrap;
+}
+
+/* The journey stays available from the opening panorama. */
+#preparing {
+  position: fixed;
+  top: 48%;
+  left: 71%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  color: var(--gold);
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+#preparing img {
+  display: block;
+  margin: 0 auto 14px;
+  width: 56px;
+  animation: beacons 1.3s ease-in-out infinite alternate;
+}
+@keyframes beacons {
+  from {
+    opacity: 0.34;
+  }
+  to {
+    opacity: 1;
+    filter: drop-shadow(0 0 13px #ffbd5c);
+  }
+}
+.flat #preparing,
+.playing #tour {
+  display: none;
+}
+#tour {
+  background: #08152885;
+  padding: 0 19px;
+  min-height: 40px;
+  margin-left: auto;
+  margin-right: 24px;
+  border-color: #ffe9bc44;
+}
+#tour strong {
+  font-weight: 500;
+}
+#tour span {
+  display: flex;
+  gap: 10px;
+  position: relative;
+}
+#tour span:before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  border-top: 1px solid #ffda94a1;
+}
+#tour i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #102137;
+  border: 1px solid var(--gold);
+  z-index: 1;
+}
+#tour i:first-child,
+#tour .reached {
+  background: var(--gold);
+  box-shadow: 0 0 9px #ffd888aa;
+}
+#story {
+  width: min(37vw, 540px);
+}
+#story h2 {
+  font-size: min(8.6vw, 16vh);
+  margin: 0.19em 0;
+}
+#intro #story p {
+  font-size: clamp(16px, 1.38vw, 24px);
+  color: var(--cream);
+  text-shadow: 0 2px 12px #081528;
+}
+#story .actions {
+  gap: 12px;
+}
+#story .primary {
+  padding: 0 18px;
+}
+#ticket strong {
+  display: block;
+  font: 400 clamp(38px, 5vw, 78px)/1.15 "Instrument Serif";
+  letter-spacing: -0.035em;
+}
+#ticket div {
+  height: 2px;
+  width: 100%;
+  margin-top: 15px;
+  background: #fff5;
+  overflow: hidden;
+}
+#ticket i {
+  display: block;
+  height: 100%;
+  background: var(--gold);
+  transform-origin: left;
+}
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.flying) #story,
+  #world canvas[data-ready] {
+    animation: revealCity 0.52s ease-out both;
+  }
+  @keyframes revealCity {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}
+@media (max-width: 900px) {
+  #tour {
+    margin-right: 10px;
+    font-size: 12px;
+    padding: 0 12px;
+  }
+  #story {
+    width: 43vw;
+  }
+  #story .actions > * {
+    font-size: 13px;
+    min-height: 42px;
+    padding: 0 14px;
+  }
+}
+@media (max-aspect-ratio: 94/100) {
+  #preparing {
+    top: 26%;
+    left: 50%;
+  }
+  #story {
+    width: auto;
+  }
+  #story h2 {
+    font-size: min(16vw, 9svh);
+    margin: 4px 0 9px;
+  }
+  #intro #story p {
+    font-size: min(4.15vw, 2.15svh);
+  }
+  #story .eyebrow {
+    font-size: 10px;
+  }
+}
+@media (max-width: 650px) {
+  body:not(.playing) footer .social {
+    display: none;
+  }
+  #tour {
+    margin: 0;
+    min-height: 34px;
+  }
+  #tour span {
+    gap: 5px;
+  }
+}
+@media (max-width: 400px) {
+  #tour span {
+    display: none;
+  }
+  #tour {
+    padding: 0 8px;
+  }
+  #story .actions {
+    gap: 0;
+  }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  #story {
+    width: 54vw;
+  }
+  #story h2 {
+    font-size: 12vh;
+    margin: 2px 0;
+  }
+  #intro #story p {
+    font-size: clamp(12px, 3.5vh, 16px);
+  }
+  #story .actions {
+    margin-top: 7px;
+  }
+  #story .actions > * {
+    min-height: 34px;
+  }
+}
+
+/* Shopfront tour */
+#streetNav,
+.riding #browse,
+.browsing footer,
+.browsing #world > *:not(canvas, #streetNav, #buildingTip) {
+  display: none !important;
+}
+#world #browse {
+  bottom: 12.5vh;
+  right: 5vw;
+  font-size: 13px;
+}
+#buildingTip {
+  position: fixed;
+  transform: translateX(-50%);
+  z-index: 3;
+  background: #ffdf9f;
+  color: #162333;
+  border-radius: 8px;
+  font-weight: 700;
+  padding: 7px 16px;
+  pointer-events: none;
+  white-space: nowrap;
+}
+.browsing #world #streetNav {
+  position: absolute;
+  display: grid !important;
+  justify-items: center;
+  bottom: 4vh;
+  z-index: 3;
+  left: 50%;
+  transform: translateX(-50%);
+  color: var(--cream);
+}
+#world #streetNav button {
+  position: relative;
+}
+#streetBar,
+#stations {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+#streetBar {
+  margin-top: 8px;
+}
+#streetBar button {
+  background: #081a2bec;
+  color: var(--gold);
+  font-size: 24px;
+  width: 44px;
+  padding: 0;
+}
+#streetBar #shopLabel {
+  font: 400 26px "Instrument Serif";
+  width: 190px;
+  min-height: 50px;
+  border-radius: 16px;
+}
+#streetBar button:disabled {
+  opacity: 0.48;
+}
+#leaveStreet {
+  min-height: 34px;
+  font-size: 13px;
+  background: #0b162fd4;
+}
+#stations {
+  gap: 0;
+  background: #081a2bd4;
+  margin-top: 7px;
+  border-radius: 20px;
+}
+#stations .station {
+  min-height: 35px;
+  width: 30px;
+  background: none;
+  border: 0;
+  backdrop-filter: none;
+  padding: 0;
+}
+.station:after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border: 1px solid #ffdc91;
+  border-radius: 50%;
+}
+.station.visited:after {
+  background: var(--gold);
+}
+.station[aria-pressed="true"]:after {
+  outline: 2px solid var(--gold);
+  outline-offset: 4px;
+}
+@media (max-width: 760px) {
+  #world #browse {
+    min-height: 34px;
+    padding: 0 12px;
+    bottom: 11vh;
+  }
+}
+
+/* Full-screen reader. The atlas stays in the same position between chapters. */
+#reader {
+  --margin: clamp(18px, 5vw, 100px);
+  margin: 0;
+  inset: 0;
+  padding: 0 var(--margin) 6vh;
+  max-height: none;
+  max-width: none;
+  width: 100%;
+  height: 100dvh;
+  border: 0;
+  border-radius: 0;
+  color: #fdf3dc;
+  background:
+    radial-gradient(ellipse at 18% 40%, #19374a, transparent 53%), #091828;
+  overflow-y: auto;
+  scroll-padding-top: 96px;
+}
+#reader .top {
+  padding: 20px 0;
+  background: #091828ed;
+  backdrop-filter: blur(20px);
+  z-index: 5;
+}
+#reader .top:before {
+  content: "";
+  position: absolute;
+  inset: 0 calc(-1 * var(--margin));
+  z-index: -1;
+  background: #091828;
+}
+#reader .top:after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  background: var(--gold);
+  transform: scaleX(var(--progress, 0));
+  transform-origin: left;
+}
+#spread {
+  max-width: 1480px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: minmax(310px, 0.84fr) minmax(0, 1.16fr);
+  gap: 6vw;
+  align-items: start;
+}
+#locator {
+  position: sticky;
+  top: 94px;
+  display: grid;
+  justify-items: center;
+  min-width: 0;
+}
+#atlasArt {
+  width: 100%;
+  max-width: min(63vh, 560px);
+}
+.geography {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  background: url(/india.svg) center/contain no-repeat;
+}
+.geography svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: #ffcf78;
+  stroke-width: 1.5;
+}
+.geography .point {
+  fill: #ffd48a;
+  stroke: #1c2636;
+}
+.geography .homeRing {
+  stroke: #ff9278;
+  stroke-width: 2.5;
+}
+.geography .activeRing {
+  stroke: white;
+  stroke-width: 1.1;
+  stroke-dasharray: 2 2;
+}
+.geography .lead {
+  stroke-width: 0.8;
+}
+.geography .link {
+  stroke: #7ce0d6;
+  stroke-dasharray: 2 4;
+  opacity: 0.4;
+}
+.geography .link.selected {
+  opacity: 1;
+  stroke-width: 2;
+}
+.geography button {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  min-height: 34px;
+  padding: 0 8px;
+  border: none;
+  border-radius: 8px;
+  font-size: clamp(12px, 1.05vw, 17px);
+  background: #0b1e30e8;
+  white-space: nowrap;
+  color: var(--gold);
+}
+.geography .client {
+  color: #80e4d4;
+  background: none;
+  backdrop-filter: none;
+  text-shadow: 0 1px 3px #000;
+}
+.client:before {
+  content: "◆";
+  font-size: 9px;
+}
+.geography button:is(:hover, [aria-pressed="true"]) {
+  box-shadow: 0 0 0 1px currentColor;
+  background: #081924;
+}
+.mapInfo {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  min-height: 55px;
+  justify-content: center;
+}
+.mapInfo button {
+  min-height: 38px;
+  padding: 0 14px;
+}
+#openAtlas,
+#readNext,
+#quick {
+  margin-top: 20px;
+  color: var(--gold);
+}
+.atlas #openAtlas {
+  display: none;
+}
+#panel {
+  max-width: 720px;
+  padding: clamp(20px, 5vh, 74px) 0 8vh;
+  font-size: clamp(17px, 1.36vw, 21px);
+  line-height: 1.68;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+#panel h1,
+#panel h2 {
+  font: 400 clamp(48px, 5.7vw, 92px)/1.06 "Instrument Serif";
+  letter-spacing: -0.025em;
+  margin: 0 0 26px;
+}
+#panel h1 + h2 {
+  font-size: 34px;
+}
+#panel p {
+  color: #e1e8ee;
+}
+#panel summary {
+  color: var(--cream);
+  font-size: 1.14em;
+  border-top: 1px solid #ffffff20;
+}
+#panel .connection,
+.prop,
+#places b {
+  color: var(--gold);
+}
+#places {
+  gap: 8px;
+}
+#places button {
+  text-align: left;
+  line-height: 1.4;
+  min-height: 70px;
+}
+#places small {
+  display: block;
+  font: 400 12px "DM Sans";
+  letter-spacing: 0;
+  text-transform: none;
+  color: #c1d2dd;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #reader {
+    opacity: 0;
+    transform: translateY(3vh);
+    transition:
+      opacity 0.22s ease,
+      transform 0.22s ease,
+      display 0.23s allow-discrete,
+      overlay 0.23s allow-discrete;
+  }
+  #reader[open] {
+    opacity: 1;
+    transform: none;
+  }
+  @starting-style {
+    #reader[open] {
+      opacity: 0;
+      transform: translateY(5vh);
+    }
+  }
+}
+@media (max-width: 800px) {
+  #reader .top {
+    padding: 9px 0;
+  }
+  #place {
+    font-size: 10px;
+    letter-spacing: 0.14em;
+  }
+  #spread {
+    display: block;
+  }
+  #locator {
+    display: flex;
+    position: sticky;
+    top: 62px;
+    background: #10263b;
+    z-index: 2;
+    margin: 0 calc(-1 * var(--margin));
+    padding: 0 var(--margin);
+  }
+  #atlasArt {
+    display: flex;
+    align-items: center;
+    flex: 1;
+  }
+  #locator .geography {
+    width: 82px;
+    flex: none;
+  }
+  #locator .geography button,
+  #locator .mapInfo .primary {
+    display: none;
+  }
+  #locator .mapInfo {
+    font-size: 13px;
+    min-height: 0;
+    margin: auto;
+  }
+  #openAtlas {
+    margin: 0;
+    font-size: 12px;
+    min-height: 36px;
+    padding: 0 9px;
+  }
+  #reader.atlas #locator {
+    position: relative;
+    top: 0;
+    background: none;
+  }
+  .atlas #atlasArt {
+    display: block;
+    margin: auto;
+    max-width: 360px;
+  }
+  .atlas #locator .geography {
+    width: 100%;
+  }
+  .atlas #locator .geography button,
+  .atlas #locator .mapInfo .primary {
+    display: inline-flex;
+    font-size: 12px;
+    gap: 3px;
+    padding: 0 6px;
+  }
+  .atlas #locator .mapInfo {
+    font-size: 15px;
+  }
+  #reader {
+    scroll-padding-top: 156px;
+  }
+  #panel h2 {
+    font-size: 45px;
+  }
+  #places button {
+    padding: 9px;
+    font-size: 13px;
+  }
+}
+
+/* A visit can complete while the next view is still opening. */
+.playing.browsing #toast {
+  inset: 12vh 0 auto;
+}
+#reader:not(.atlas) #openAtlas {
+  align-self: center;
+}
+#reader #panel summary:focus-visible,
+.station:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+@media (max-width: 760px) {
+  .playing:not(.browsing) #toast {
+    inset: auto 0 25vh;
+  }
+  #reader:not(.atlas) #openAtlas {
+    height: 38px;
+  }
 }

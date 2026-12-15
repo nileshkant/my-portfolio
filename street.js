@@ -196,7 +196,7 @@ export function street(city, scene, land, random, bounds) {
           [0xff6058, 0xffb13f, 0xdc2964, 0xe8ad74][i % 4],
           4,
         );
-        flag.flex = (_, y) => Math.min(0, y - v) * 0.47;
+        flag.flex = [3, v];
       }
     }
   }
@@ -215,7 +215,7 @@ export function street(city, scene, land, random, bounds) {
         next = person.a - 0.052 * dt;
       const [x, z] = road(next, 12.115);
       const moving =
-        (!player || Math.hypot(player.x - x, player.z - z) > 0.76) &&
+        (!player || Math.hypot(player.x - x, player.z - z) > 0.71) &&
         crowds.every(
           (other) =>
             other === person ||

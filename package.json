@@ -7,7 +7,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "npm run build && node collision-check.mjs && node check.mjs",
-    "resume": "node resume.mjs"
+    "resume": "node resume.mjs",
+    "build:wasm": "rustc --edition=2021 --target wasm32-unknown-unknown --crate-type cdylib -C opt-level=3 -C panic=abort -C strip=symbols rust/city.rs -o rust/city.wasm"
   },
   "repository": {
     "type": "git",

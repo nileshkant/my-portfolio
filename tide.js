@@ -171,12 +171,15 @@ export function tide(renderer, scene, camera, random) {
   resize();
   window.addEventListener("resize", resize);
   renderer.setClearColor(0, 0);
+  // Both camera passes use the same light-space shadows.
+  renderer.shadowMap.autoUpdate = false;
   let last = -1;
   const plane = [new T.Plane(new T.Vector3(0, 1, 0), -water)],
     sun = new T.Vector3(),
     local = new T.Vector3();
   const direction = new T.Vector3();
   return (time, play, night, horizon, source) => {
+    renderer.shadowMap.needsUpdate = true;
     u.time.value = time;
     u.dark.value = night;
     camera.getWorldDirection(direction);
@@ -192,6 +195,7 @@ export function tide(renderer, scene, camera, random) {
     if (time - last > 1 / 22 || (play > 0 && play < 1)) {
       last = time;
       mirror.copy(camera);
+      mirror.layers.disable(1);
       if (mirror.view) mirror.view.offsetY = -camera.view.offsetY;
       mirror.updateProjectionMatrix();
       mirror.position.y = 2 * water - camera.position.y;

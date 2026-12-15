@@ -6,6 +6,7 @@ export function walker(scene) {
   const body = new T.Group(),
     spine = new T.Group(),
     arms = [],
+    knees = [],
     feet = [];
   scene.add(body);
   body.add(spine);
@@ -39,12 +40,19 @@ export function walker(scene) {
     leg.position.set(0.096 * s, 0.818, 0);
     const pants = tools(leg);
     pants.cyl(0, -0.21, 0, 0.097, 0.079, 0.47, denim, 16);
-    pants.cyl(0, -0.586, 0, 0.079, 0.066, 0.347, denim, 16);
-    pants.box(0, -0.743, -0.048, 0.147, 0.124, 0.264, 0x442e29, 0.052);
-    pants.box(0, -0.795, -0.047, 0.152, 0.041, 0.277, 0xd2bfa0, 0.018);
-    for (let j = 0; j < 3; j++)
-      pants.box(0, -0.687, -0.066 - j * 0.026, 0.087, 0.007, 0.009, ivory);
     batch(leg);
+    const knee = new T.Group();
+    knee.position.y = -0.416;
+    leg.add(knee);
+    knees.push(knee);
+    const lower = tools(knee);
+    lower.oval(0, 0, 0, 0.08, 0.08, 0.08, denim);
+    lower.cyl(0, -0.17, 0, 0.079, 0.066, 0.347, denim, 16);
+    lower.box(0, -0.327, -0.048, 0.147, 0.124, 0.264, 0x442e29, 0.052);
+    lower.box(0, -0.379, -0.047, 0.152, 0.041, 0.277, 0xd2bfa0, 0.018);
+    for (let j = 0; j < 3; j++)
+      lower.box(0, -0.271, -0.066 - j * 0.026, 0.087, 0.007, 0.009, ivory);
+    batch(knee);
     const arm = new T.Group();
     body.add(arm);
     arms.push(arm);
@@ -202,12 +210,13 @@ export function walker(scene) {
         Math.min(1, speed * 0.46),
         1 - Math.exp(-dt * 14),
       );
-      gait += dt * speed * 4.23;
+      gait += dt * speed * 3.76;
       const swing = pace * Math.sin(gait);
       feet.forEach((leg, i) => {
         leg.rotation.x = (i ? 1 : -1) * swing * 0.54;
-        leg.position.y =
-          0.818 + 0.065 * Math.max(0, (i ? 1 : -1) * pace * Math.cos(gait));
+        const recovery = Math.max(0, (i ? 1 : -1) * Math.cos(gait));
+        knees[i].rotation.x = -pace * recovery * (speed > 3 ? 0.98 : 0.62);
+        leg.position.y = 0.818 - 0.085 * swing * swing;
         arms[i].rotation.x = (i ? -0.18 : 0.42) * swing + 0.066;
       });
       spine.position.y = 0.005 * Math.sin(t * 2.6) + 0.034 * Math.abs(swing);

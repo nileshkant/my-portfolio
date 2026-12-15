@@ -87,19 +87,35 @@
         </button>
       </nav>
     </header>
+    <div id="preparing" role="status">
+      <img src="/lantern.svg" alt="" />Preparing the city
+    </div>
     <main id="intro">
-      <div class="eyebrow">
-        <b aria-hidden="true">✦</b> Senior Software Engineer
+      <div id="welcome">
+        <div class="eyebrow">
+          <b aria-hidden="true">✦</b> Senior Software Engineer
+        </div>
+        <h1>Nilesh <em>Kant</em><span>.</span></h1>
+        <p>
+          I build trading screens for a living<br />and game worlds for fun.
+        </p>
+        <div class="actions">
+          <button class="primary" id="start">
+            <i data-lucide="compass"></i>Explore the city</button
+          ><a class="button" download href="/Nilesh-Kant.pdf"
+            >Résumé <i data-lucide="arrow-up-right"></i
+          ></a>
+        </div>
       </div>
-      <h1>Nilesh <em>Kant</em><span>.</span></h1>
-      <p>I build trading screens for a living<br />and game worlds for fun.</p>
-      <div class="actions">
-        <button class="primary" id="start">
-          <i data-lucide="compass"></i>Explore the city</button
-        ><a class="button" download href="/Nilesh-Kant.pdf"
-          >Résumé <i data-lucide="arrow-up-right"></i
-        ></a>
-      </div>
+      <section id="story" aria-live="polite" hidden>
+        <div class="eyebrow"></div>
+        <h2></h2>
+        <p></p>
+        <div class="actions">
+          <button class="primary" id="continue"></button>
+          <button class="button" id="walkHere">Walk here</button>
+        </div>
+      </section>
     </main>
     <footer>
       <div class="social">
@@ -113,6 +129,10 @@
           ><i data-lucide="mail"></i
         ></a>
       </div>
+      <button id="tour">
+        <span aria-hidden="true"><i></i><i></i><i></i><i></i></span
+        ><strong>Follow my journey</strong>
+      </button>
       <div class="citynav">
         <button id="previous" aria-label="Previous city">‹</button
         ><button id="flights" title="Choose a city or flight">
@@ -144,7 +164,21 @@
     </dialog>
     <div id="world" hidden>
       <button id="taxi"><i data-lucide="car-taxi-front"></i>Call taxi</button>
-      <div id="ticket"></div>
+      <button id="browse">Browse buildings ↓</button>
+      <div id="buildingTip" hidden></div>
+      <div id="streetNav">
+        <button id="leaveStreet">← Walk</button>
+        <div id="streetBar">
+          <button id="streetPrev" aria-label="Previous building">‹</button>
+          <button id="shopLabel"></button>
+          <button id="streetNext" aria-label="Next building">›</button>
+        </div>
+        <div id="stations"></div>
+      </div>
+      <div id="ticket" role="status">
+        <small></small><strong></strong>
+        <div><i></i></div>
+      </div>
       <button id="chapter">My story</button>
       <div id="controls">WASD to walk　·　Drag to look　·　Shift to run</div>
       <div id="stick"><div></div></div>
@@ -585,12 +619,15 @@
         </form>
       </section>
     </article>
-    <dialog aria-labelledby="place">
+    <dialog id="reader" aria-labelledby="place">
       <div class="top">
         <small id="place"></small
         ><button id="close" aria-label="Close"><i data-lucide="x"></i></button>
       </div>
-      <div id="panel"></div>
+      <div id="spread">
+        <aside id="locator"></aside>
+        <div id="panel"></div>
+      </div>
     </dialog>
     <div id="toast" role="status" popover="manual"></div>
     <script type="module" src="/main.js"></script>

@@ -1,4 +1,4 @@
-import { atlas, artifacts } from "./journey.js";
+import { atlas, artifacts, chapters } from "./journey.js";
 import {
   createIcons,
   VolumeX,
@@ -224,22 +224,59 @@ function restore() {
   dialog.classList.remove("atlas");
   panel.replaceChildren();
 }
+let exit;
 function close() {
+  if (!dialog.open) return;
+  trailer.pause();
   dialog.close();
-  restore();
+  clearTimeout(exit);
+  // Keep the contents mounted for the native overlay exit transition.
+  exit = setTimeout(() => {
+    if (!dialog.open) restore();
+  }, 240);
 }
 $("#close").onclick = close;
-dialog.oncancel = restore;
-dialog.onclick = (e) => {
-  if (
-    e.target === dialog &&
-    (e.clientX < dialog.offsetLeft ||
-      e.clientX > dialog.offsetLeft + dialog.offsetWidth ||
-      e.clientY < dialog.offsetTop ||
-      e.clientY > dialog.offsetTop + dialog.offsetHeight)
-  )
-    close();
+dialog.oncancel = (e) => {
+  e.preventDefault();
+  close();
 };
+dialog.addEventListener(
+  "scroll",
+  () => {
+    const range = dialog.scrollHeight - dialog.clientHeight;
+    dialog.style.setProperty(
+      "--progress",
+      range > 0 ? dialog.scrollTop / range : 0,
+    );
+  },
+  { passive: true },
+);
+function locator() {
+  const node = $("#locator");
+  node.innerHTML =
+    '<div id="atlasArt"></div><button id="openAtlas">All stops ↗</button>';
+  $("#openAtlas").onclick = map;
+  atlas(
+    $("#atlasArt"),
+    data.city || 0,
+    async (i) => {
+      close();
+      await start(undefined, true);
+      if (!game) return;
+      if (i !== (data.city || 0)) game.fly(i);
+      else {
+        await start(0);
+        chapter(chapters[i]);
+      }
+    },
+    (job) => {
+      visit(2);
+      const list = [...document.querySelectorAll("#work details")];
+      list.forEach((el, i) => (el.open = i === job));
+      list[job].scrollIntoView({ block: "center" });
+    },
+  );
+}
 function chapter(info) {
   restore();
   panel.innerHTML =
@@ -259,43 +296,39 @@ function chapter(info) {
 }
 function show(title) {
   $("#place").textContent = title;
-  dialog.showModal();
+  clearTimeout(exit);
+  locator();
+  if (!dialog.open) dialog.showModal();
+  dialog.style.setProperty("--progress", 0);
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    panel.animate(
+      [
+        { opacity: 0, transform: "translateY(24px)" },
+        { opacity: 1, transform: "none" },
+      ],
+      { duration: 390, easing: "cubic-bezier(.2,.8,.2,1)" },
+    );
+  }
   dialog.scrollTop = 0;
 }
 function visit(i) {
   restore();
   light(i);
+  game?.alignStop(i);
   current = sections[i];
   panel.append(current);
+  const next = document.createElement("button");
+  next.id = "readNext";
+  next.textContent = labels[(i + 1) % labels.length] + "  →";
+  next.onclick = () => visit((i + 1) % labels.length);
+  panel.append(next);
   show(names[i] + " · " + labels[i]);
 }
 function map() {
   restore();
   dialog.classList.add("atlas");
   panel.innerHTML =
-    '<div class="atlasTabs"><button>India · My journey</button><button>Client countries</button></div><div class="mapBody"><div class="geography"></div><div class="mapInfo"></div></div><small>Portfolio stops · Instant travel</small><div id="places"></div><button id="quick">Recruiter mode</button>';
-  const current = data.city || 0;
-  atlas(
-    panel,
-    current,
-    async (i) => {
-      close();
-      await start(undefined, true);
-      if (!game) return;
-      if (i !== current) game.fly(i);
-      else {
-        await start(0);
-        $("#chapter").click();
-      }
-    },
-    (job) => {
-      visit(2);
-      const list = [...document.querySelectorAll("#work details")];
-      list.forEach((el, i) => (el.open = i === job));
-      list[job].scrollIntoView({ block: "center" });
-    },
-  );
-
+    '<h2>City stops</h2><div id="places"></div><button id="quick">Recruiter mode</button>';
   names.forEach((name, i) => {
     const b = document.createElement("button");
     b.innerHTML =
@@ -318,8 +351,47 @@ function map() {
 }
 $("#map").onclick = map;
 $("#count").onclick = () => visit(7);
+const tourRoute = [1, 2, 3, 0];
+function story(active, city = data.city || 0) {
+  body.classList.toggle("touring", active);
+  $("#welcome").hidden = active;
+  $("#story").hidden = !active;
+  $("#tour strong").textContent = active ? "End tour" : "Follow my journey";
+  if (!active) return;
+  const index = tourRoute.indexOf(city),
+    info = chapters[city];
+  $("#story .eyebrow").textContent =
+    "0" + (index + 1) + " / 04　·　" + info.era;
+  $("#story h2").textContent = info.name;
+  $("#story p").textContent = info.place;
+  $("#continue").textContent =
+    index === 3
+      ? "View my work →"
+      : "Fly to " + chapters[tourRoute[index + 1]].name + " →";
+  document
+    .querySelectorAll("#tour i")
+    .forEach((dot, i) => dot.classList.toggle("reached", i <= index));
+}
+$("#tour").onclick = async () => {
+  if (body.classList.contains("touring")) return story(false);
+  await start(undefined, true);
+  if (!game || body.matches(".flat,.playing,.flying")) return;
+  story(true, 1);
+  if (data.city !== 1) game.fly(1);
+};
+$("#walkHere").onclick = () => start(0);
+$("#continue").onclick = () => {
+  const city = data.city || 0;
+  if (city === 0) return visit(2);
+  game.fly(tourRoute[tourRoute.indexOf(city) + 1]);
+};
 function flat(value, manual = true) {
+  if (value) {
+    story(false);
+    game?.browse(false);
+  }
   close();
+  if (value) restore();
   body.classList.toggle("flat", value);
   if (manual) {
     data.flat = value;
@@ -358,6 +430,7 @@ async function start(dest, overview = false) {
           city: data.city || 0,
           saveCity: (i) => {
             data.city = i;
+            if (body.classList.contains("touring")) story(true, i);
             save();
           },
           savePosition: (p) => {
@@ -377,7 +450,10 @@ async function start(dest, overview = false) {
     }
   }
   if (body.classList.contains("flat")) return;
-  if (!overview) body.classList.add("playing");
+  if (!overview) {
+    story(false);
+    body.classList.add("playing");
+  }
   $("#world").hidden = false;
   if (overview) return;
   game.enter();
@@ -468,7 +544,8 @@ window.addEventListener("keydown", (e) => {
     body.classList.contains("flying")
   )
     return;
-  if (e.key.toLowerCase() === "m") dialog.open ? close() : map();
+  if (e.key.toLowerCase() === "m")
+    dialog.classList.contains("atlas") && dialog.open ? close() : map();
   typed = (typed + e.key).slice(-4);
   if (typed === "sudo")
     toast("Nice try. You’re already the admin of this city.");

@@ -1,0 +1,106 @@
+import * as T from "three";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+
+export const road = (a, r = 10) => [r * Math.sin(a), r * Math.cos(a)];
+export const stops = [0, -0.73, -1.57, -2.34, 0.79, 1.57, 2.34, 0.305, Math.PI];
+export const spots = stops.map((a) => road(a, 12.1));
+export const water = -0.55;
+export const colors = {
+  ink: 0x1c2431,
+  wood: 0x895236,
+  brass: 0xe5a153,
+  ivory: 0xffe5b3,
+  red: 0xc04430,
+  glass: 0xffc165,
+};
+
+export function tools(parent) {
+  function mesh(geometry, c, x, y, z, glow = false) {
+    const mat = glow
+      ? new T.MeshBasicMaterial({ color: c })
+      : new T.MeshStandardMaterial({ color: c, roughness: 0.85 });
+    const object = new T.Mesh(geometry, mat);
+    object.position.set(x, y, z);
+    parent.add(object);
+    return object;
+  }
+  const box = (x, y, z, w, h, d, c, r = 0, g = false) =>
+    mesh(
+      r ? new RoundedBoxGeometry(w, h, d, 2, r) : new T.BoxGeometry(w, h, d),
+      c,
+      x,
+      y,
+      z,
+      g,
+    );
+  const cyl = (x, y, z, a, b, h, c, n = 12, g = false) =>
+    mesh(new T.CylinderGeometry(a, b, h, n), c, x, y, z, g);
+  const oval = (x, y, z, w, h, d, c, n = 1, g = false) => {
+    const obj = mesh(new T.IcosahedronGeometry(1, n), c, x, y, z, g);
+    obj.scale.set(w, h, d);
+    return obj;
+  };
+  function pole(a, b, r, c, n = 7) {
+    const v = new T.Vector3(...b).sub(new T.Vector3(...a)),
+      mid = v
+        .clone()
+        .multiplyScalar(0.5)
+        .add(new T.Vector3(...a));
+    const obj = cyl(...mid.toArray(), r, r, v.length(), c, n);
+    obj.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), v.normalize());
+    return obj;
+  }
+  return { box, cyl, oval, pole, mesh };
+}
+
+// One shared wind field. Each vertex stores its freedom to bend, measured
+// from the root of its tree, blade of grass or the sewn edge of its flag.
+export function batch(group, wind) {
+  const buckets = [[], []];
+  for (const obj of group.children) {
+    obj.updateMatrix();
+    const geo = obj.geometry.index ? obj.geometry.toNonIndexed() : obj.geometry;
+    geo.applyMatrix4(obj.matrix);
+    geo.deleteAttribute("uv");
+    const pos = geo.attributes.position,
+      colors = new Float32Array(pos.count * 3),
+      bend = new Float32Array(pos.count);
+    for (let i = 0; i < pos.count; i++) {
+      obj.material.color.toArray(colors, 3 * i);
+      if (obj.flex) bend[i] = obj.flex(pos.getX(i), pos.getY(i), pos.getZ(i));
+    }
+    geo.setAttribute("color", new T.BufferAttribute(colors, 3));
+    geo.setAttribute("bend", new T.BufferAttribute(bend, 1));
+    buckets[obj.material.isMeshBasicMaterial ? 1 : 0].push(geo);
+  }
+  group.clear();
+  buckets.forEach((list, index) => {
+    if (!list.length) return;
+    const mat = index
+      ? new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide })
+      : new T.MeshStandardMaterial({
+          vertexColors: true,
+          side: T.DoubleSide,
+          roughness: 0.93,
+        });
+    if (wind && !index)
+      mat.onBeforeCompile = (s) => {
+        s.uniforms.uTime = wind;
+        s.vertexShader =
+          "uniform float uTime;attribute float bend;\n" +
+          s.vertexShader.replace(
+            "#include <begin_vertex>",
+            `
+ vec3 transformed=position;
+ float gust=sin(uTime*1.55+position.x*.65+position.z*.42)+.42*sin(uTime*3.1+position.z*.9);
+ transformed.x+=max(bend,0.)*(.48+.44*gust);
+ transformed.z+=max(bend,0.)*.22*gust+min(bend,0.)*sin(6.*uTime+position.x*6.);
+ transformed.y+=min(bend,0.)*.32*cos(uTime*5.+position.x*4.);`,
+          );
+      };
+    const obj = new T.Mesh(mergeGeometries(list), mat);
+    obj.castShadow = obj.receiveShadow = !index;
+    group.add(obj);
+  });
+}

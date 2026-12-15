@@ -4,7 +4,12 @@ import {
   Volume2,
   Map,
   BriefcaseBusiness,
-  Download,
+  CarTaxiFront,
+  Plane,
+  Moon,
+  Sun,
+  Compass,
+  ArrowUpRight,
   Github,
   Linkedin,
   Mail,
@@ -12,20 +17,20 @@ import {
 } from "lucide";
 const $ = (s) => document.querySelector(s),
   body = document.body,
-  dialog = $("dialog"),
+  dialog = $("dialog:not(#routes):not(#destinations)"),
   panel = $("#panel"),
   article = $("article"),
   sections = [...article.children];
 const names = [
-  "Arrival Dock",
-  "The Cabin",
-  "Timeline Bridge",
+  "City Square",
+  "The Chai Shop",
+  "Career Avenue",
   "Trading Tower",
   "The Workshop",
   "Skill Garden",
   "Broadcast Tower",
-  "Trophy Shrine",
-  "Lighthouse",
+  "Hall of Fame",
+  "Post Office",
 ];
 const labels = [
   "Welcome",
@@ -50,7 +55,7 @@ const achievements = [
   "Cutting Chai",
   "Speedrunner",
   "Night Owl",
-  "Island Fully Lit",
+  "City Fully Lit",
   "Time Is Money",
   "Archaeologist",
 ];
@@ -61,7 +66,12 @@ const icons = () =>
       Volume2,
       Map,
       BriefcaseBusiness,
-      Download,
+      CarTaxiFront,
+      Plane,
+      Moon,
+      Sun,
+      Compass,
+      ArrowUpRight,
       Github,
       Linkedin,
       Mail,
@@ -70,11 +80,11 @@ const icons = () =>
   });
 let data = {};
 try {
-  data = JSON.parse(localStorage.isle || "{}");
+  data = JSON.parse(localStorage.cityLights || "{}");
 } catch {}
 const save = () => {
   try {
-    localStorage.isle = JSON.stringify(data);
+    localStorage.cityLights = JSON.stringify(data);
   } catch {}
 };
 let timer,
@@ -129,6 +139,10 @@ $("#sound").onclick = async () => {
 };
 const count = () => data.lit?.length || 0;
 function update() {
+  $(".trail").innerHTML = Array.from(
+    { length: 8 },
+    (_, i) => '<i class="' + (i < count() ? "on" : "") + '"></i>',
+  ).join("");
   $("#count span").textContent = count() + " / 8 lanterns lit";
   $("#awards").innerHTML =
     "<h3>Your achievements</h3>" +
@@ -151,7 +165,7 @@ function update() {
     }
   };
   $("#contact h2").textContent =
-    count() === 8 ? "You lit the whole island. Say hello." : "Say hello";
+    count() === 8 ? "You lit the whole city. Say hello." : "Say hello";
   save();
 }
 function award(id, msg) {
@@ -174,7 +188,7 @@ function light(i) {
   if (i === 3) award(2, "Market open. No real money was harmed.");
   if (count() === 8) {
     if (Date.now() - data.start < 120000) award(9);
-    award(11, "Island fully lit. The lighthouse is on.");
+    award(11, "City fully lit. The night sky is yours.");
     setTimeout(() => tone(1100), 320);
   }
 }
@@ -224,6 +238,21 @@ dialog.onclick = (e) => {
   )
     close();
 };
+function chapter(info) {
+  restore();
+  panel.innerHTML =
+    "<h2>" +
+    info.title +
+    "</h2><small>" +
+    info.era +
+    "</small><p>" +
+    info.story +
+    '</p><button class="primary">' +
+    labels[info.panel] +
+    " →</button>";
+  panel.querySelector("button").onclick = () => visit(info.panel);
+  show(info.name + " · " + info.place);
+}
 function show(title) {
   $("#place").textContent = title;
   dialog.showModal();
@@ -239,7 +268,7 @@ function visit(i) {
 function map() {
   restore();
   panel.innerHTML =
-    '<h2>Island map</h2><div id="places"></div><p>Walk with WASD or arrow keys. Hold Shift to run. Press E to interact, M for the map, or tap a destination to travel.</p><button id="quick">Recruiter mode</button>';
+    '<h2>City map</h2><div id="places"></div><p>Walk with WASD, drag to look around and press T for a taxi. Select a place below for instant travel.</p><button id="quick">Recruiter mode</button>';
   names.forEach((name, i) => {
     const b = document.createElement("button");
     b.innerHTML =
@@ -256,8 +285,15 @@ function map() {
     };
     $("#places").append(b);
   });
+  const flights = document.createElement("button");
+  flights.innerHTML = "✈　Flights";
+  flights.onclick = () => {
+    close();
+    $("#destinations").showModal();
+  };
+  panel.append(" ", flights);
   $("#quick").onclick = () => flat(true);
-  show("Lantern Isle · " + count() + " of 8 lit");
+  show("City Lights · " + count() + " of 8 lit");
 }
 $("#map").onclick = map;
 $("#count").onclick = () => visit(7);
@@ -270,31 +306,38 @@ function flat(value, manual = true) {
     if (value) award(12, "Time Is Money. Here’s the short version.");
   }
   $("#mode").innerHTML = value
-    ? "Back to the island"
+    ? "Back to the city"
     : '<i data-lucide="briefcase-business"></i>Recruiter mode';
   icons();
   $("#world").hidden = value || !game;
   window.scrollTo(0, 0);
+  if (!value && !game) start(undefined, true);
   if (!value && location.hash)
     history.replaceState(null, "", location.pathname);
 }
 $("#mode").onclick = () => flat(!body.classList.contains("flat"));
-async function start(dest) {
+async function start(dest, overview = false) {
   if (!game) {
-    toast("Placing the island on the sea…");
+    if (!overview) toast("Approaching City Lights…");
     try {
-      loading ??= import("./island.js").then((m) =>
-        m.island({
+      loading ??= import("./city.js").then((m) =>
+        m.cityWorld({
           names,
+          chapter,
           visit,
           lit: (i) => data.lit?.includes(i),
           full: () => count() === 8,
           move: () => {
-            award(0, "First Steps. The island is yours.");
+            award(0, "First Steps. The city is yours.");
             light(0);
           },
           toast,
           position: data.position,
+          city: data.city || 0,
+          saveCity: (i) => {
+            data.city = i;
+            save();
+          },
           savePosition: (p) => {
             data.position = p;
             save();
@@ -306,18 +349,20 @@ async function start(dest) {
       console.error(err);
       flat(true, false);
       toast(
-        "Your browser couldn’t draw the island. Here’s the one-page version.",
+        "Your browser couldn’t draw the city. Here’s the one-page version.",
       );
       return;
     }
   }
   if (body.classList.contains("flat")) return;
-  body.classList.add("playing");
+  if (!overview) body.classList.add("playing");
   $("#world").hidden = false;
+  if (overview) return;
+  game.enter();
   if (dest !== undefined) {
     game.travel(dest);
     $("#toast").hidePopover?.();
-  } else toast("Walk to the glowing signs. Eight lanterns to light.");
+  }
 }
 $("#start").onclick = () => start();
 for (const [id, badge] of [
@@ -342,7 +387,7 @@ $("#duck").onclick = () =>
 $("#chai").onclick = () => {
   tone(260 + chai * 60);
   if (++chai >= 3) award(8, "Cutting Chai. Refuelled.");
-  else toast("Cutting chai. Fuel for most of this island.");
+  else toast("Cutting chai. Fuel for most of this city.");
 };
 $("#old").onclick = () =>
   award(
@@ -395,10 +440,16 @@ window.addEventListener("keydown", (e) => {
     e.target.matches("input,textarea,select")
   )
     return;
+  if (
+    $("#routes").open ||
+    $("#destinations").open ||
+    body.classList.contains("flying")
+  )
+    return;
   if (e.key.toLowerCase() === "m") dialog.open ? close() : map();
   typed = (typed + e.key).slice(-4);
   if (typed === "sudo")
-    toast("Nice try. You’re already the admin of this island.");
+    toast("Nice try. You’re already the admin of this city.");
 });
 update();
 icons();
@@ -420,3 +471,5 @@ if (
 if (new Date().getHours() < 5)
   award(10, "Night Owl. Go to sleep. Then email me.");
 console.info("Hey, fellow dev. We should probably talk: " + email);
+
+if (!body.classList.contains("flat")) start(undefined, true);

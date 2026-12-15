@@ -1,0 +1,470 @@
+import { street } from "./street.js";
+import * as T from "three";
+import { tools, batch, colors, road, spots, water } from "./geometry.js";
+import { landmark, chapters, sign } from "./landmarks.js";
+
+export function district(index, scene, random) {
+  const land = new T.Group();
+  scene.add(land);
+  const { box, cyl, oval, pole, mesh } = tools(land),
+    { ink, brass, red, ivory, wood, glass } = colors;
+  const time = { value: 0 },
+    pi = Math.PI,
+    tau = pi * 2,
+    pick = (a) => a[Math.floor(random() * a.length)];
+  const bulbs = [],
+    lamps = [],
+    vehicles = [];
+  const halo = document.createElement("canvas");
+  halo.width = halo.height = 96;
+  const ctx = halo.getContext("2d"),
+    gradient = ctx.createRadialGradient(48, 48, 0, 48, 48, 48);
+  for (const [a, b] of [
+    [0, 1],
+    [0.1, 0.77],
+    [0.27, 0.38],
+    [0.54, 0.092],
+    [1, 0],
+  ])
+    gradient.addColorStop(a, "rgba(255,255,255," + b + ")");
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, 96, 96);
+  const tex = new T.CanvasTexture(halo);
+  function bloom(x, y, z, size, opacity = 0.75, color = 0xff9a37) {
+    const sprite = new T.Sprite(
+      new T.SpriteMaterial({
+        map: tex,
+        color,
+        blending: T.AdditiveBlending,
+        depthWrite: false,
+        opacity,
+        transparent: true,
+      }),
+    );
+    sprite.position.set(x, y, z);
+    sprite.scale.setScalar(size);
+    scene.add(sprite);
+    bulbs.push([sprite, opacity]);
+    return sprite;
+  }
+  function flag(x, y, z, w, base = 0) {
+    pole([x, base, z], [x, y + 0.11, z], 0.032, brass);
+    oval(x, y + 0.14, z, 0.076, 0.076, 0.076, brass);
+    const h = w * 0.202;
+    for (let i = 0; i < 3; i++) {
+      const cloth = mesh(
+        new T.PlaneGeometry(w, h, 22, 2),
+        [0xff711c, 0xfff9ec, 0x128441][i],
+        x + w * 0.5,
+        y - (i + 0.5) * h,
+        z,
+      );
+      cloth.flex = (X) => -(X - x) * 0.172;
+    }
+    for (let j = 0; j < 2; j++)
+      mesh(
+        new T.TorusGeometry(h * 0.408, 0.024, 5, 21),
+        0x092866,
+        x + w * 0.5,
+        y - 1.5 * h,
+        z + (j ? 0.008 : -0.008),
+      ).flex = (X) => -(X - x) * 0.172;
+  }
+  const plaza = [0x997759, 0xb07952, 0xc08568, 0x888479][index];
+  box(0, -0.61, -15, 126, 1.17, 60, plaza);
+  cyl(0, 0.001, 0, 11.49, 11.49, 0.054, 0x343540, 144);
+  cyl(0, 0.035, 0, 8.51, 8.51, 0.071, plaza, 144);
+  cyl(0, 0.08, 0, 7.64, 7.64, 0.087, index === 2 ? 0xe2a975 : 0x697e45, 112);
+  for (const r of [8.53, 11.48]) {
+    mesh(
+      new T.TorusGeometry(r, 0.064, 6, 160),
+      0xedc890,
+      0,
+      0.07,
+      0,
+    ).rotation.x = pi / 2;
+  }
+  for (let i = 0; i < 90; i++) {
+    const a = (i * tau) / 90,
+      [x, z] = road(a);
+    box(x, 0.036, z, 0.38, 0.012, 0.043, 0xffdc9b).rotation.y = a;
+  }
+  for (let i = 0; i < 11; i++)
+    box(0, 0.139, 6.48 - i * 0.45, 3.62, 0.04, 0.432, 0xe6b78e);
+  for (let i = 0; i < 37; i++)
+    box(-15 + i * 0.84, -0.003, 13.16, 0.82, 0.038, 3.43, plaza);
+  for (let j = 0; j < 5; j++)
+    box(
+      0,
+      -0.088 - j * 0.135,
+      15 + j * 0.281,
+      124,
+      0.176,
+      0.34,
+      index === 1 ? 0xb96142 : 0xc39767,
+    );
+  landmark(index, land, scene, bloom, flag);
+  // Carved railings, warm lanterns and flower beds along the promenade.
+  const pools = [];
+  function pool(x, y, z, w, d, power) {
+    const ring = new T.Mesh(
+      new T.PlaneGeometry(w, d),
+      new T.MeshBasicMaterial({
+        color: 0xff9b32,
+        map: tex,
+        transparent: true,
+        blending: T.AdditiveBlending,
+        depthWrite: false,
+      }),
+    );
+    ring.rotation.x = -pi / 2;
+    ring.position.set(x, y, z);
+    scene.add(ring);
+    pools.push([ring, power]);
+    return ring;
+  }
+  function lamp(x, z, n = -1, h = 2.48) {
+    pool(x, Math.hypot(x, z) < 11.8 ? 0.14 : 0.044, z, 4.8, 4.8, 0.44);
+
+    cyl(x, h * 0.5, z, 0.038, 0.071, h, ink);
+    cyl(x, 0.23, z, 0.101, 0.158, 0.42, ink);
+    cyl(x, h - 0.21, z, 0.201, 0.1, 0.12, brass, 6);
+    cyl(x, h, z, 0.157, 0.115, 0.36, 0xffdf8f, 6, true);
+    for (const d of [-1, 1])
+      cyl(x + d * 0.12, h, z + 0.059, 0.012, 0.012, 0.39, ink, 6);
+    cyl(x, h + 0.265, z, 0.024, 0.265, 0.178, ink, 8);
+    oval(x, h + 0.379, z, 0.05, 0.077, 0.05, brass);
+    lamps.push([bloom(x, h, z, 1.96), n]);
+  }
+
+  for (let j = -14; j <= 14; j++) {
+    if (Math.abs(j) <= 1) continue;
+    const x = j * 1.34;
+    if (index !== 1) {
+      cyl(x, 0.408, 14.84, 0.066, 0.094, 0.89, ink);
+      oval(x, 0.91, 14.84, 0.088, 0.088, 0.088, brass);
+      if (j !== -2)
+        for (const y of [0.38, 0.79])
+          box(x + 0.67, y, 14.84, 1.34, 0.053, 0.058, ink);
+    }
+    if (j % 4 === 0) lamp(x, 14.69, -1, 2.27);
+  }
+  spots.forEach(([x, z], i) =>
+    lamp(x * 1.067 + (i === 0 ? 2.04 : 0.54), z * 1.067, i),
+  );
+  for (let j = 0; j < 16; j++) {
+    const a = ((j + 0.5) * tau) / 16,
+      [x, z] = road(a, 8);
+    lamp(x, z, -1, 2.42);
+    if (Math.abs(x) < 2.6) continue;
+    for (let k = 0; k < 12; k++) {
+      const [u, v] = road(a + k * 0.026, 7.29);
+      oval(
+        u,
+        0.261,
+        v,
+        0.31,
+        0.25,
+        0.38,
+        pick([0x30643f, 0x486a2b, 0x547a43]),
+        0,
+      );
+      oval(
+        u,
+        0.466,
+        v,
+        0.113,
+        0.128,
+        0.121,
+        pick([0xffad47, 0xff6b55, 0xf48635]),
+        0,
+      );
+    }
+  }
+  function tree(x, z, h) {
+    const clr =
+      index === 3 && random() > 0.54
+        ? [0x963534, 0xe25232, 0xfc7d36]
+        : [0x194437, 0x316342, 0x587f44];
+    cyl(x, h * 0.29, z, 0.08, 0.143, h * 0.6, 0x563832);
+    for (let i = 0; i < 10; i++) {
+      const a = i * 2.4,
+        r = h * 0.243 * (1 - i * 0.088),
+        X = x + Math.sin(a) * r,
+        Z = z + Math.cos(a) * r,
+        Y = h * (0.54 + 0.037 * i);
+      if (i < 5) pole([x, h * 0.33, z], [X, Y, Z], 0.048, wood);
+      const size = (0.197 + random() * 0.094) * h;
+      const leaf = oval(
+        X,
+        Y,
+        Z,
+        size,
+        size * 0.84,
+        size,
+        clr[Math.floor(i / 4)],
+        1,
+      );
+      leaf.flex = (_, y) => Math.max(0, y - h * 0.25) * 0.048;
+    }
+  }
+  for (let i = 0; i < 47; i++) {
+    const a = i * 2.4,
+      r = 14.04 + random() * 3.25,
+      x = Math.sin(a) * r,
+      z = Math.cos(a) * r;
+    if (z < 12.3 && Math.abs(x) > 4 && z < 7.4)
+      tree(x, z, 2.6 + random() * 3.3);
+  }
+  for (const s of [-1, 1]) {
+    for (let j = 0; j < 4; j++)
+      tree((9.5 + j * 2.8) * s, 11.8 - j * 0.9, 3.74 + random() * 1.98);
+    if (index === 0)
+      for (let j = 0; j < 5; j++)
+        tree((5.78 + random() * 0.56) * s, 3 - j * 1.69, 2.4 + random() * 1.94);
+  }
+  // Bazaar fronts have continuous awnings, projecting balconies and hand-set signs.
+  const shopNames = [
+    ["CHAI", "CONNAUGHT", "किताबें", "DELHI"],
+    ["लिट्टी", "PATNA", "BOOKS", "चाय"],
+    ["JOHARI", "मिठाई", "KULFI", "बाज़ार"],
+    ["COFFEE", "DARSHINI", "METRO", "BOOKS"],
+  ][index];
+  function shop(x, z, j, rot) {
+    const wall =
+        index === 2
+          ? pick([0xcf6946, 0xee9768, 0xe68867])
+          : pick([0xe2ab6c, 0xc57555, 0x669395, 0xa59578]),
+      height = 3.25 + random() * 2.64;
+    const w = 3.4;
+    box(x, height * 0.5, z, w, height, 3.2, wall);
+    box(x, height, z, w + 0.29, 0.162, 3.42, ivory);
+    for (const s of [-1, 1]) {
+      box(x + s * 1.416, 1.31, z + 1.61, 0.19, 2.67, 0.21, ivory);
+      box(x + s * 0.67, 1, z + 1.61, 1.18, 1.91, 0.043, 0x613723);
+      box(x + s * 0.67, 1.21, z + 1.63, 0.99, 1.194, 0.043, glass, 0, true);
+      for (let k = 0; k < 3; k++)
+        box(x + s * 0.67, 1 + k * 0.28, z + 1.66, 1.04, 0.032, 0.03, wood);
+      if (height > 4.27) box(x + s * 0.74, 3.56, z + 1.63, 0.762, 1, 0.08, ink);
+    }
+    for (let k = -5; k <= 5; k++)
+      box(
+        x + k * 0.298,
+        2.29,
+        z + 1.94,
+        0.303,
+        0.099,
+        0.905,
+        k % 2 ? red : ivory,
+      ).rotation.x = 0.31;
+    sign(
+      scene,
+      x,
+      2.87,
+      z + 1.63,
+      2.8,
+      0.61,
+      shopNames[j % 4],
+      "#412731",
+      "#ffd285",
+    );
+  }
+  for (let j = 0; j < 11; j++) shop((j - 5) * 3.64, -16, j);
+  for (const s of [-1, 1])
+    for (let j = 0; j < 3; j++) shop((15 + j * 3.55) * s, 4.4, j + 1);
+  // The skyline is kept low around the landmark.
+  for (let i = 0; i < 96; i++) {
+    const a = i * 2.4,
+      r = 24 + random() * 19,
+      x = Math.sin(a) * r,
+      z = Math.cos(a) * r;
+    if (z > 10) continue;
+    const h =
+        (3.4 + random() ** 2 * (index === 3 ? 20 : 13)) *
+        (Math.abs(x) < 12 ? 0.54 : 1) *
+        (index === 1 ? 0.63 : index === 2 ? 0.69 : 1),
+      w = 2.7 + random() * 3.22;
+    box(
+      x,
+      h * 0.5,
+      z,
+      w,
+      h,
+      3.4,
+      pick([0x343954, 0x5a5061, 0x765460, 0x375069, 0x46516a]),
+    );
+    box(x + 0.4, h + 0.34, z, 1.21, 0.86, 1.42, 0x3d4151);
+    for (let j = 0; j < Math.floor(h / 0.75); j++)
+      for (let k = -2; k <= 2; k++)
+        if (random() > 0.48)
+          box(
+            x + w * k * 0.173,
+            j * 0.76 + 0.517,
+            z + 1.73,
+            w * 0.099,
+            0.27,
+            0.073,
+            pick([0xfab068, 0x8497bf, 0xfadf92]),
+            0,
+            true,
+          );
+  }
+  if (index === 1) {
+    for (let j = 0; j < 18; j++) {
+      const x = (j - 9) * 1.36;
+      for (let k = 0; k < 3; k++) {
+        cyl(
+          x,
+          water + 0.74 - k * 0.129,
+          15.44 + k * 0.289,
+          0.087,
+          0.064,
+          0.086,
+          wood,
+        );
+        oval(
+          x,
+          water + 0.83 - k * 0.129,
+          15.44 + k * 0.289,
+          0.036,
+          0.077,
+          0.039,
+          glass,
+          1,
+          true,
+        );
+      }
+      if (j % 3 === 0) bloom(x, 0.26, 15.44, 0.848);
+    }
+  }
+  for (const s of [-1, 1]) {
+    for (let j = 0; j < 12; j++) {
+      const k = j / 12,
+        x = s * (5.4 + k * 10.5),
+        y = 2.48 + 1.05 * k - 1.45 * k * (1 - k),
+        z = 14.69 - k * 4.86;
+      const q = (j + 1) / 12;
+      pole(
+        [x, y, z],
+        [
+          s * (5.4 + q * 10.5),
+          2.48 + 1.05 * q - 1.45 * q * (1 - q),
+          14.69 - q * 4.86,
+        ],
+        0.019,
+        ink,
+      );
+      oval(x, y - 0.08, z, 0.072, 0.097, 0.072, 0xffcf71, 1, true);
+      bloom(x, y - 0.1, z, 0.837);
+    }
+  }
+  let train;
+  if (index === 3) {
+    box(0, 4.32, -12.76, 58, 0.53, 1.84, 0x8f919b);
+    for (let i = -5; i <= 5; i++)
+      box(i * 5.6, 2.12, -12.76, 0.49, 4.21, 0.58, 0x777887);
+    train = new T.Group();
+    scene.add(train);
+    const metro = tools(train);
+    for (let j = 0; j < 4; j++) {
+      metro.box(j * 4.76, 5.28, -12.76, 4.67, 1.41, 1.52, 0xd4d2cd, 0.16);
+      metro.box(j * 4.76, 4.91, -11.99, 4.65, 0.21, 0.042, 0x9d417b);
+      for (let k = 0; k < 6; k++)
+        metro.box(
+          j * 4.76 - 1.83 + k * 0.717,
+          5.484,
+          -11.998,
+          0.53,
+          0.46,
+          0.029,
+          glass,
+          0,
+          true,
+        );
+    }
+    batch(train);
+  }
+  for (let i = 0; i < 4; i++) {
+    const g = new T.Group();
+    scene.add(g);
+    const car = tools(g);
+    const paint = [0x20865c, 0x9c4031, 0x11714c, 0x448594][i];
+    car.box(0, 0.417, 0, 1.09, 0.46, 1.88, paint, 0.133);
+    car.box(0, 0.881, 0.114, 1.04, 0.57, 1.49, ink, 0.136);
+    car.box(0, 1.16, 0.095, 1.14, 0.24, 1.621, i % 2 ? ivory : 0xffb21c, 0.116);
+    for (const s of [-1, 1]) {
+      car.box(s * 0.521, 0.858, 0.12, 0.041, 0.61, 0.074, paint);
+      for (const z of [-0.601, 0.61])
+        car.cyl(0.53 * s, 0.242, z, 0.232, 0.232, 0.102, ink).rotation.z =
+          pi / 2;
+      car.oval(
+        s * 0.347,
+        0.454,
+        -0.948,
+        0.092,
+        0.084,
+        0.044,
+        0xffdc82,
+        1,
+        true,
+      );
+      car.box(s * 0.347, 0.434, 0.948, 0.14, 0.087, 0.03, 0xff3514, 0, true);
+    }
+    batch(g);
+    vehicles.push(g);
+  }
+  const bustle = street(index, scene, land, random);
+  batch(land, time);
+  // Bake pools of tungsten light into the paving and the uplights into masonry.
+  for (const obj of land.children) {
+    if (obj.material.isMeshBasicMaterial) continue;
+    const pos = obj.geometry.attributes.position,
+      attr = obj.geometry.attributes.color;
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i),
+        z = pos.getZ(i),
+        y = pos.getY(i);
+      const d = Math.hypot(x, z);
+      if (d < 8 && y > 0.15) {
+        const warm =
+          1 +
+          0.63 * Math.max(0, Math.sin(x * 2.22 + 1.44)) +
+          0.26 * Math.cos(y * 0.94);
+        attr.setXYZ(
+          i,
+          attr.getX(i) * warm,
+          attr.getY(i) * warm * 0.95,
+          attr.getZ(i) * warm * 0.84,
+        );
+      }
+    }
+  }
+  for (let j = -2; j <= 2; j++) {
+    pool(j * 1.65, 0.169, 2.16, 4, 4, 0.41);
+  }
+  const lights = [-1, 1].map((s) => {
+    const light = new T.PointLight(0xffa44c, 11, 9, 1.7);
+    light.position.set(s * 2.86, 1.23, 3.81);
+    scene.add(light);
+    return light;
+  });
+  return (t, lit, night) => {
+    for (const l of lights) l.intensity = 13 + night * 42;
+    for (const [ring, power] of pools)
+      ring.material.opacity = power * (0.45 + night);
+
+    time.value = t;
+    bustle(t);
+    if (train) train.position.x = ((t * 4.2 + 8) % 78) - 46;
+    vehicles.forEach((v, i) => {
+      const dir = -1,
+        a = dir * t * 0.221 + i * 1.571 + 0.54,
+        [x, z] = road(a, 9.31);
+      v.position.set(x, 0.045, z);
+      v.rotation.y = a - (dir * pi) / 2;
+    });
+    for (const [sprite, alpha] of bulbs)
+      sprite.material.opacity = alpha * (0.99 + night * 0.27);
+    lamps.forEach(([glow, i]) => glow.scale.setScalar(lit(i) ? 3.56 : 2.6));
+  };
+}

@@ -46,6 +46,17 @@ try {
     const area = await p.locator("#start").boundingBox();
     assert(area && area.x >= 0 && area.y + area.height < height);
   }
+  await p.waitForSelector("canvas[data-ready]");
+  await p.click("#night");
+  assert.equal(await p.getAttribute("#night", "aria-pressed"), "true");
+  await p.click("#night");
+  for (const city of ["Patna", "Jaipur", "Bengaluru", "New Delhi"]) {
+    await p.click("#flights");
+    await p.locator("#cities button").filter({ hasText: city }).click();
+    await p.waitForSelector("body.flying", { state: "attached" });
+    await p.keyboard.press("Escape");
+    assert.equal(await p.textContent("#location"), city);
+  }
   await p.setViewportSize({ width: 390, height: 844 });
   await p.click("#map");
   await p.locator("#places button").last().click();
@@ -58,6 +69,24 @@ try {
   await p.keyboard.down("ArrowUp");
   await p.waitForTimeout(500);
   await p.keyboard.up("ArrowUp");
+  await p.click("#chapter");
+  assert.match(await p.textContent("#panel"), /Schwab/);
+  await p.click("#close");
+  await p.click("#taxi");
+  await p.locator("#stops button").nth(4).click();
+  await p.waitForSelector(".riding");
+  await p.waitForFunction(() =>
+    document.querySelector("#hint").textContent.includes("Arrive now"),
+  );
+  await p.click("#hint");
+  await p.waitForFunction(
+    () =>
+      !document.querySelector(".riding") &&
+      document.querySelector("#hint").textContent.includes("Workshop"),
+  );
+  await p.keyboard.press("e");
+  await p.waitForSelector("dialog[open] #projects");
+  await p.click("#close");
   for (let i = 1; i < 9; i++) {
     await p.click("#map");
     await p.locator("#places button").nth(i).click();
@@ -66,8 +95,7 @@ try {
       assert.equal(media.length, 0);
       await playTrailer("16x9");
     }
-    if (i === 8)
-      assert.match(await p.textContent("#contact h2"), /whole island/);
+    if (i === 8) assert.match(await p.textContent("#contact h2"), /whole city/);
     await p.click("#close");
     assert(await p.locator("#trailer").evaluate((video) => video.paused));
   }

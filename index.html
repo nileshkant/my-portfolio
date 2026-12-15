@@ -6,7 +6,7 @@
     <title>Nilesh Kant · Senior Software Engineer, Trading and AI</title>
     <meta
       name="description"
-      content="Senior software engineer on Charles Schwab’s thinkorswim web. React, real-time trading UIs and AI agents for code. Explore my work as a 3D island."
+      content="Senior software engineer on Charles Schwab’s thinkorswim web. React, real-time trading UIs and AI agents for code. Explore my work as four 3D cities."
     />
     <meta
       property="og:title"
@@ -72,9 +72,12 @@
   <body>
     <header>
       <a class="brand" href="./"
-        ><img src="/lantern.svg" alt="" />Lantern Isle</a
+        ><img src="/lantern.svg" alt="" />City Lights</a
       >
       <nav>
+        <button id="night" aria-label="Switch to night" title="Switch to night">
+          <i data-lucide="moon"></i><i data-lucide="sun"></i>
+        </button>
         <button id="sound" aria-label="Sound off" title="Sound off">
           <i data-lucide="volume-x"></i></button
         ><button id="map" aria-label="Open the map">
@@ -85,17 +88,17 @@
       </nav>
     </header>
     <main id="intro">
-      <div class="eyebrow"><b>✦</b> Senior Software Engineer</div>
-      <h1>Nilesh Kant<span>.</span></h1>
+      <div class="eyebrow">
+        <b aria-hidden="true">✦</b> Senior Software Engineer
+      </div>
+      <h1>Nilesh <em>Kant</em><span>.</span></h1>
       <p>I build trading screens for a living<br />and game worlds for fun.</p>
       <div class="actions">
         <button class="primary" id="start">
-          <svg width="16" height="18" viewBox="0 0 16 18" fill="currentColor">
-            <path d="M1 0h3v2h3v2h3v2h3v2h3v2h-3v2h-3v2H7v2H4v2H1z" /></svg
-          >Start exploring</button
+          <i data-lucide="compass"></i>Explore the city</button
         ><a class="button" download href="/Nilesh-Kant.pdf"
-          ><i data-lucide="download"></i>Download résumé</a
-        >
+          >Résumé <i data-lucide="arrow-up-right"></i
+        ></a>
       </div>
     </main>
     <footer>
@@ -110,11 +113,40 @@
           ><i data-lucide="mail"></i
         ></a>
       </div>
+      <div class="citynav">
+        <button id="previous" aria-label="Previous city">‹</button
+        ><button id="flights" title="Choose a city or flight">
+          <i data-lucide="plane"></i
+          ><span id="location">New Delhi</span></button
+        ><button id="next" aria-label="Next city">›</button>
+      </div>
       <button id="count" aria-label="Lantern progress and achievements">
-        <img src="/lantern.svg" alt="" /><span>0 / 8 lanterns lit</span>
+        <img src="/lantern.svg" alt="" /><span>0 / 8 lanterns lit</span
+        ><span class="trail" aria-hidden="true"></span>
       </button>
     </footer>
+    <dialog id="destinations" aria-labelledby="destination-title">
+      <div class="top">
+        <small>City Lights · Flights</small
+        ><button id="dismiss" aria-label="Close flights">✕</button>
+      </div>
+      <h2 id="destination-title">Four cities, one journey</h2>
+      <div id="cities"></div>
+    </dialog>
+    <dialog id="routes" aria-labelledby="ride-title">
+      <div class="top">
+        <small>City Lights · Taxi</small
+        ><button id="cancel" aria-label="Close">✕</button>
+      </div>
+      <h2 id="ride-title">Where to?</h2>
+      <p>Choose a stop for a ride through the city.</p>
+      <div id="stops"></div>
+    </dialog>
     <div id="world" hidden>
+      <button id="taxi"><i data-lucide="car-taxi-front"></i>Call taxi</button>
+      <div id="ticket"></div>
+      <button id="chapter">My story</button>
+      <div id="controls">WASD to walk　·　Drag to look　·　Shift to run</div>
       <div id="stick"><div></div></div>
       <button id="hint">Walk to a sign or open the map</button>
     </div>
@@ -122,7 +154,7 @@
       <section>
         <img
           class="portrait"
-          alt="Illustrated island explorer"
+          alt="Illustrated city explorer"
           src="/portrait.webp"
           loading="lazy"
           width="136"
@@ -152,13 +184,18 @@
       <section id="about">
         <img
           class="portrait"
-          alt="Illustrated island explorer"
+          alt="Illustrated city explorer"
           src="/portrait.webp"
           loading="lazy"
           width="136"
           height="136"
         />
         <h2>Hi, I’m Nilesh.</h2>
+        <p>
+          I was born and raised in Patna, Bihar. I studied engineering in
+          Jaipur, started my software career in Bengaluru and now lead a team in
+          New Delhi.
+        </p>
         <p>
           I started writing JavaScript professionally in 2017, building
           portfolio dashboards for a retail wealth-management app. Since then
@@ -226,7 +263,7 @@
         </details>
         <details>
           <summary>Virtusa</summary>
-          <small>Associate Consultant · Feb 2020 – Jun 2021</small>
+          <small>Associate Consultant · Feb 2020 – Jun 2021 · Bengaluru</small>
           <p>
             <strong>DBS digibank, Singapore:</strong> built the customer support
             platform, a universal chat and data-heavy tables, in React,
@@ -383,11 +420,11 @@
           </p>
         </details>
         <details>
-          <summary>Lantern Isle</summary>
+          <summary>City Lights</summary>
           <small>You’re standing in it.</small>
           <p>
             I built this walkable portfolio with Three.js, JavaScript and Vite.
-            The same HTML powers the island panels and the accessible one-page
+            The same HTML powers the city panels and the accessible one-page
             résumé.
           </p>
         </details>

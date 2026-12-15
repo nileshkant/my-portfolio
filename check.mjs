@@ -15,6 +15,26 @@ try {
       path: "dist" + (url.pathname === "/" ? "/index.html" : url.pathname),
     });
   });
+  const media = [];
+  p.on("request", (request) => {
+    if (request.url().endsWith(".mp4")) media.push(request.url());
+  });
+  async function playTrailer(ratio) {
+    await p.click("#glowhall summary");
+    const player = p.locator("#trailer[src]");
+    await player.evaluate(async (video) => {
+      video.muted = true;
+      await video.play();
+    });
+    await p.waitForFunction(
+      () => document.querySelector("video").currentTime > 0,
+    );
+    assert((await player.getAttribute("src")).endsWith(ratio + ".mp4"));
+    assert.equal(
+      await player.evaluate((video) => Math.round(video.duration)),
+      45,
+    );
+  }
   await p.goto("https://test.local/");
   await p.evaluate(() => document.fonts.ready);
   for (const [width, height] of [
@@ -42,9 +62,14 @@ try {
     await p.click("#map");
     await p.locator("#places button").nth(i).click();
     assert(await p.isVisible("dialog section"));
+    if (i === 4) {
+      assert.equal(media.length, 0);
+      await playTrailer("16x9");
+    }
     if (i === 8)
       assert.match(await p.textContent("#contact h2"), /whole island/);
     await p.click("#close");
+    assert(await p.locator("#trailer").evaluate((video) => video.paused));
   }
   await p.reload();
   assert.match(await p.textContent("#count"), /8 \/ 8/);
@@ -59,6 +84,14 @@ try {
   await p.emulateMedia({ reducedMotion: "reduce" });
   await p.reload();
   assert(await p.isVisible("article"));
+  await p.setViewportSize({ width: 390, height: 844 });
+  await p
+    .locator("article .portrait")
+    .first()
+    .evaluate((img) => img.decode());
+  await playTrailer("9x16");
+  await p.click("#glowhall summary");
+  await p.waitForFunction(() => document.querySelector("video").paused);
   assert.deepEqual(errors, []);
   console.log("Portfolio checks passed");
 } finally {

@@ -178,7 +178,25 @@ function light(i) {
     setTimeout(() => tone(1100), 320);
   }
 }
+const trailer = $("#trailer");
+$("#glowhall").addEventListener("toggle", (event) => {
+  if (!event.currentTarget.open) {
+    trailer.pause();
+    return;
+  }
+  const ratio = matchMedia("(max-width: 600px) and (orientation: portrait)")
+    .matches
+    ? "9x16"
+    : "16x9";
+  const base = "/glowhall-" + ratio;
+  if (trailer.getAttribute("src") !== base + ".mp4") {
+    trailer.poster = base + ".jpg";
+    trailer.src = base + ".mp4";
+    trailer.style.aspectRatio = ratio.replace("x", "/");
+  }
+});
 function restore() {
+  trailer.pause();
   if (current) {
     article.insertBefore(
       current,

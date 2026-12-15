@@ -46,7 +46,7 @@ export const artifacts = [
   "Electronics lab board",
   "Developer laptop",
 ];
-const pins = [
+export const pins = [
   [122, 103, 178, 70],
   [201, 136, 253, 161],
   [108, 122, 63, 155],
@@ -155,4 +155,24 @@ export function atlas(frame, current, selectCity, openWork) {
       }
     });
   cities[current].click();
+}
+
+// Small street signs echo the four landmarks in the 3D city.
+export function routeSigns(select) {
+  const icons = [
+    '<path fill="#ffbc58" d="M10 38V13H8V9h6V5h20v4h6v4h-2v25h-9V25a5 5 0 0 0-10 0v13Z"/><path d="M10 14h28M20 9h8M9 33h9m12 0h9"/>',
+    '<path fill="#ff9869" d="M5 35Q8 9 21 9V6h6v3q13 0 16 26Z"/><path d="M7 29q20 0 28-15M19 35v-5a4 4 0 0 1 8 0v5M5 39q5-3 10 0t10 0 10 0 9 0"/>',
+    '<path fill="#ff8c97" d="M4 38V21l5-5 5 5V14l5-5 5 5 5-5 5 5v7l5-5 5 5v17Z"/><path d="M5 29h38M9 24v1m10-8v2m10-2v2M9 33v2m10-2v2m10-2v2m10-2v2m0-11v1M19 23v2m10-2v2"/>',
+    '<path fill="#62d6c0" d="M4 38V21h4v-6h6v6h2q0-10 8-13 8 3 8 13h2v-6h6v6h4v17Z"/><path d="M5 22h38M6 34h36M24 8V4M10 26v8m7-8v8m7-8v8m7-8v8m7-8v8"/>',
+  ];
+  const route = document.createElement("div");
+  route.className = "routeSigns";
+  for (const i of [1, 2, 3, 0]) {
+    const sign = document.createElement("button");
+    sign.innerHTML = `<svg viewBox="0 0 48 44" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${icons[i]}</svg>${chapters[i].name}`;
+    sign.title = "Find " + chapters[i].place + " on the map";
+    sign.onclick = () => select(i);
+    route.append(sign);
+  }
+  return route;
 }

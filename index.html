@@ -237,12 +237,14 @@
           bank's customer support platform, PayPal's signup and campaign pages,
           and now Charles Schwab's thinkorswim web trading platform.
         </p>
+        <h3>Why I build games</h3>
         <p>
           Trading screens and games have a lot in common. Everything updates in
           real time, the person in front of the screen is making quick
           decisions, and a slow or wrong frame actually costs them. That's why I
           build games on the side, and why this site is one.
         </p>
+        <h3>Working with AI</h3>
         <p>
           I build with AI every day. At work I use GitHub Copilot Enterprise,
           and I built AI agents for my team: one takes a Jira story, gathers its
@@ -267,8 +269,8 @@
       </section>
       <section id="work">
         <h2>The road so far</h2>
-        <details>
-          <summary>Iris Software · Charles Schwab</summary>
+        <div class="entry">
+          <h3>Iris Software · Charles Schwab</h3>
           <p class="connection">New Delhi → United States · Charles Schwab</p>
           <small
             >Senior Engineer, Delivery · May 2023 – present · New Delhi</small
@@ -277,9 +279,9 @@
             Frontend across thinkorswim web, leading five engineers and building
             the team’s AI agents.
           </p>
-        </details>
-        <details>
-          <summary>Genpact Headstrong · PayPal</summary>
+        </div>
+        <div class="entry">
+          <h3>Genpact Headstrong · PayPal</h3>
           <p class="connection">Bengaluru → United States · PayPal</p>
           <small>Lead Consultant · Jul 2021 – Apr 2023 · Bengaluru</small>
           <p>
@@ -296,9 +298,9 @@
             Set up end-to-end testing for the marketing pages: 300+ Cypress
             tests running in CI on every release.
           </p>
-        </details>
-        <details>
-          <summary>Virtusa</summary>
+        </div>
+        <div class="entry">
+          <h3>Virtusa</h3>
           <p class="connection">
             Bengaluru → Singapore · DBS<br />Bengaluru → United Kingdom ·
             Vodafone UK
@@ -314,9 +316,9 @@
             banking partners as micro-frontends over microservices, with
             GraphQL, Kafka, Docker and Kubernetes.
           </p>
-        </details>
-        <details>
-          <summary>Sakhatech</summary>
+        </div>
+        <div class="entry">
+          <h3>Sakhatech</h3>
           <p class="connection">
             Bengaluru → India · O3 Securities and Knowledge Podium<br />Bengaluru
             → United States · OneDine
@@ -342,7 +344,7 @@
             with QR-code table ordering, a cart, bill splitting and Apple Pay,
             built in React Native and React (from October 2019).
           </p>
-        </details>
+        </div>
         <button id="duck" aria-label="Rubber duck">🐤</button>
       </section>
       <section id="trading">
@@ -362,6 +364,7 @@
           <strong>Stack:</strong> React, Vite, Redux and Redux Toolkit,
           styled-components and CSS, on Java and Maven backend services.
         </p>
+        <h3>Testing a live trading platform</h3>
         <p>
           Keep unit test coverage at 85% or above with React Testing Library,
           enforced in CI through SonarQube quality gates.
@@ -370,11 +373,13 @@
           Contributed to the full migration of end-to-end tests from Cypress to
           Playwright.
         </p>
+        <h3>Layouts that travel</h3>
         <p>
           Built user preferences end to end, moving saved settings from browser
           localStorage to a server-side preferences service, so traders keep
           their layouts across devices and sessions.
         </p>
+        <h3>From Jira to code review</h3>
         <p>
           Designed and built an agentic AI ticket orchestrator for my team. It
           pulls each story's context and documentation from Jira and Confluence
@@ -402,8 +407,8 @@
       <section id="projects">
         <h2>The Workshop</h2>
         <p>Things I build because I want them to exist.</p>
-        <details>
-          <summary>CreativeShelf</summary>
+        <div class="entry">
+          <h3>CreativeShelf</h3>
           <small>A local-first library for editing assets</small>
           <p>
             <strong>The problem:</strong> video editors collect thousands of
@@ -433,11 +438,13 @@
               >Try it</a
             >
           </p>
-        </details>
-        <details id="glowhall">
-          <summary>Glowhall</summary>
+        </div>
+        <div class="entry" id="glowhall">
+          <h3>Glowhall</h3>
           <small>Real-time 1v1 strategy for Android · 45-second trailer</small>
+          <button id="playTrailer" class="primary">▶ Play trailer</button>
           <video
+            hidden
             id="trailer"
             controls
             playsinline
@@ -462,18 +469,18 @@
             agent skills that plan, write, test and review the code. 800+
             commits so far.
           </p>
-        </details>
-        <details>
-          <summary>City Lights</summary>
+        </div>
+        <div class="entry">
+          <h3>City Lights</h3>
           <small>You’re standing in it.</small>
           <p>
             I built this walkable portfolio with Three.js, JavaScript and Vite.
             The same HTML powers the city panels and the accessible one-page
             résumé.
           </p>
-        </details>
-        <details>
-          <summary>Open-source starters</summary>
+        </div>
+        <div class="entry">
+          <h3>Open-source starters</h3>
           <small>TypeScript and Kafka</small>
           <p>
             <a href="https://github.com/nileshkant/type-express"
@@ -487,12 +494,12 @@
             >
             · A Kafka microservice example.
           </p>
-        </details>
+        </div>
       </section>
       <section id="skills">
         <h2>What grows here</h2>
-        <details>
-          <summary>Frontend</summary>
+        <div class="entry">
+          <h3>Frontend</h3>
           <small>
             thinkorswim web, PayPal, DBS digibank, Vodafone UK, Caret
           </small>
@@ -501,31 +508,31 @@
             Vite, styled-components, CSS, micro-frontends, real-time data UIs,
             Highcharts and D3, React Native
           </p>
-        </details>
-        <details>
-          <summary>Testing and quality</summary>
+        </div>
+        <div class="entry">
+          <h3>Testing and quality</h3>
           <small> thinkorswim web, PayPal, CreativeShelf </small>
           <p>
             React Testing Library (85%+ coverage), Playwright, Cypress,
             SonarQube quality gates
           </p>
-        </details>
-        <details>
-          <summary>Backend and platform</summary>
+        </div>
+        <div class="entry">
+          <h3>Backend and platform</h3>
           <small> Vodafone UK, Glowhall, type-express, thinkorswim web </small>
           <p>
             Node.js, Express, GraphQL, microservices, Kafka, Docker, Kubernetes,
             MongoDB, Redis, PostgreSQL, Nakama, GitHub Actions. working with
             Java and Maven services
           </p>
-        </details>
-        <details>
-          <summary>Desktop and games</summary>
+        </div>
+        <div class="entry">
+          <h3>Desktop and games</h3>
           <small> CreativeShelf, Glowhall </small>
           <p>Rust and Tauri, Godot 4 (GDScript)</p>
-        </details>
-        <details>
-          <summary>AI engineering</summary>
+        </div>
+        <div class="entry">
+          <h3>AI engineering</h3>
           <small> thinkorswim web team tooling, CreativeShelf, Glowhall </small>
           <p>
             GitHub Copilot Enterprise, Claude Code and custom agent skills,
@@ -533,12 +540,12 @@
             integration, AI code review and multi-model LLM review, MCP servers,
             local AI search, Chrome extensions
           </p>
-        </details>
-        <details>
-          <summary>Domain</summary>
+        </div>
+        <div class="entry">
+          <h3>Domain</h3>
           <small> Schwab, PayPal, DBS, O3 Securities </small>
           <p>Retail trading platforms, banking, payments, wealth management</p>
-        </details>
+        </div>
       </section>
       <section id="channel">
         <h2>The Fault</h2>

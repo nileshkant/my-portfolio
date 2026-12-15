@@ -1,4 +1,4 @@
-import { atlas, artifacts, chapters } from "./journey.js";
+import { atlas, artifacts, chapters, pins, routeSigns } from "./journey.js";
 import {
   createIcons,
   VolumeX,
@@ -194,11 +194,9 @@ function light(i) {
   }
 }
 const trailer = $("#trailer");
-$("#glowhall").addEventListener("toggle", (event) => {
-  if (!event.currentTarget.open) {
-    trailer.pause();
-    return;
-  }
+$("#playTrailer").onclick = () => {
+  if (!trailer.paused) return trailer.pause();
+  trailer.hidden = false;
   const ratio = matchMedia("(max-width: 600px) and (orientation: portrait)")
     .matches
     ? "9x16"
@@ -209,10 +207,46 @@ $("#glowhall").addEventListener("toggle", (event) => {
     trailer.src = base + ".mp4";
     trailer.style.aspectRatio = ratio.replace("x", "/");
   }
+  trailer.play().catch(() => {
+    /* Native controls remain available. */
+  });
+};
+trailer.onplay = () => ($("#playTrailer").textContent = "Ⅱ Pause trailer");
+trailer.onpause = () => ($("#playTrailer").textContent = "▶ Play trailer");
+const locatorNode = $("#locator");
+const stacked = matchMedia("(max-width: 800px)");
+const scroller = () =>
+  stacked.matches && !dialog.classList.contains("atlas") ? panel : dialog;
+let activeProject,
+  entries = [],
+  mobileLayout = stacked.matches;
+const seen = new IntersectionObserver((records) => {
+  for (const record of records) {
+    if (
+      !record.isIntersecting ||
+      !dialog.open ||
+      !current?.contains(record.target)
+    )
+      continue;
+    const id = current.id,
+      i = entries.indexOf(record.target);
+    record.target.classList.add("seen");
+    data[id] ??= [];
+    if (!data[id].includes(i)) {
+      data[id].push(i);
+      save();
+      if (data[id].length === entries.length)
+        award({ work: 3, projects: 4, skills: 5 }[id]);
+    }
+  }
 });
 function restore() {
+  seen.disconnect();
+  entries = [];
+  activeProject = undefined;
   trailer.pause();
   $("#models")?.remove();
+  $(".routeSigns")?.remove();
   if (current) {
     article.insertBefore(
       current,
@@ -229,6 +263,8 @@ let exit;
 function close() {
   if (!dialog.open) return;
   trailer.pause();
+  game?.read(null);
+  body.classList.remove("reading");
   dialog.close();
   clearTimeout(exit);
   // Keep the contents mounted for the native overlay exit transition.
@@ -241,22 +277,64 @@ dialog.oncancel = (e) => {
   e.preventDefault();
   close();
 };
-dialog.addEventListener(
-  "scroll",
-  () => {
-    const range = dialog.scrollHeight - dialog.clientHeight;
-    dialog.style.setProperty(
-      "--progress",
-      range > 0 ? dialog.scrollTop / range : 0,
-    );
-  },
-  { passive: true },
-);
-function locator() {
-  const node = $("#locator");
-  node.innerHTML =
-    '<div id="atlasArt"></div><button id="openAtlas">All stops ↗</button>';
-  $("#openAtlas").onclick = map;
+function followPage() {
+  if (!dialog.open || mobileLayout !== stacked.matches) return;
+  const el = scroller();
+  const range = el.scrollHeight - el.clientHeight;
+  dialog.style.setProperty("--progress", range > 0 ? el.scrollTop / range : 0);
+  if (current?.id !== "projects") return;
+  const line = el.getBoundingClientRect().top + el.clientHeight * 0.38;
+  const index =
+    range > 0 && el.scrollTop >= range - 2
+      ? entries.length - 1
+      : Math.max(
+          0,
+          entries.findLastIndex(
+            (block) => block.getBoundingClientRect().top <= line,
+          ),
+        );
+  if (activeProject === index) return;
+  activeProject = index;
+  if (index !== 1) trailer.pause();
+  entries.forEach((block, i) => block.classList.toggle("here", index === i));
+  $("#sceneTitle").textContent = entries[index].querySelector("h3").textContent;
+  game?.read(4, index);
+  game?.alignStop(4, index);
+}
+for (const el of [dialog, panel])
+  el.addEventListener("scroll", followPage, { passive: true });
+stacked.addEventListener("change", () => {
+  mobileLayout = stacked.matches;
+  if (dialog.open && activeProject !== undefined) jump(activeProject);
+});
+window.addEventListener("resize", followPage);
+function jump(index) {
+  entries[index].scrollIntoView({ block: "start" });
+  followPage();
+}
+function locator(stop) {
+  const node = locatorNode;
+  if (stop !== undefined) {
+    const city = data.city || 0;
+    const [x, y] = pins[city];
+    node.innerHTML = `<button id="openAtlas" aria-label="Open the map">
+      <svg viewBox="0 0 360 360" aria-hidden="true"><image href="/india.svg" width="360" height="360"/><circle cx="${x}" cy="${y}" r="26" fill="#ff7649" stroke="white" stroke-width="12"/></svg>
+      ${chapters[city].name} ↗</button>
+      <div id="streetSign"><button aria-label="Previous stop">←</button><strong id="sceneTitle"></strong><button aria-label="Next stop">→</button></div>`;
+    $("#sceneTitle").textContent = current ? names[stop] : chapters[city].place;
+    $("#openAtlas").onclick = map;
+    node.querySelectorAll("#streetSign button").forEach((button, j) => {
+      button.onclick = () => {
+        const step = j ? 1 : -1;
+        if (activeProject !== undefined && entries[activeProject + step])
+          return jump(activeProject + step);
+        const next = (stop + step + labels.length) % labels.length;
+        visit(next, next === 4 && !j ? 3 : undefined);
+      };
+    });
+    return;
+  }
+  node.innerHTML = '<div id="atlasArt"></div>';
   atlas(
     $("#atlasArt"),
     data.city || 0,
@@ -272,9 +350,7 @@ function locator() {
     },
     (job) => {
       visit(2);
-      const list = [...document.querySelectorAll("#work details")];
-      list.forEach((el, i) => (el.open = i === job));
-      list[job].scrollIntoView({ block: "center" });
+      jump(job);
     },
   );
 }
@@ -293,13 +369,42 @@ function chapter(info) {
     labels[info.panel] +
     " →</button>";
   panel.querySelector("button").onclick = () => visit(info.panel);
-  show(info.name + " · " + info.place);
+  show(info.name + " · " + info.place, info.panel);
 }
-function show(title) {
+let dragX;
+locatorNode.onpointerdown = (e) => {
+  if (e.target !== locatorNode || !body.classList.contains("reading")) return;
+  dragX = e.clientX;
+  locatorNode.setPointerCapture(e.pointerId);
+};
+locatorNode.onpointermove = (e) => {
+  if (!locatorNode.hasPointerCapture(e.pointerId) || dragX == null) return;
+  game?.turn(((dragX - e.clientX) / locatorNode.clientWidth) * 1.8);
+  dragX = e.clientX;
+};
+locatorNode.onlostpointercapture = () => (dragX = null);
+function show(title, stop, project) {
   $("#place").textContent = title;
   clearTimeout(exit);
-  locator();
+  body.classList.toggle("reading", stop !== undefined);
+  game?.read(stop !== undefined && !current ? -1 : stop, project);
+  locator(stop);
+  dialog.style.setProperty(
+    "--accent",
+    [
+      "#ffbf3c",
+      "#ff916b",
+      "#62d6c0",
+      "#78dbc0",
+      "#bfa6ff",
+      "#a5da76",
+      "#ff93ad",
+      "#ffd34d",
+      "#83cfff",
+    ][stop] || "#ffbf3c",
+  );
   if (!dialog.open) dialog.showModal();
+  $("#close").focus({ preventScroll: true });
   dialog.style.setProperty("--progress", 0);
   if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
     panel.animate(
@@ -310,7 +415,13 @@ function show(title) {
       { duration: 390, easing: "cubic-bezier(.2,.8,.2,1)" },
     );
   }
-  dialog.scrollTop = 0;
+  dialog.scrollTop = panel.scrollTop = 0;
+  if (current) {
+    entries = [...current.querySelectorAll(".entry")];
+    entries.forEach((entry) => seen.observe(entry));
+    if (project !== undefined) jump(project);
+    else followPage();
+  }
 }
 function visit(i, project) {
   restore();
@@ -318,6 +429,13 @@ function visit(i, project) {
   game?.alignStop(i, project);
   current = sections[i];
   panel.append(current);
+  if (i < 2)
+    current.querySelector("p").after(
+      routeSigns((city) => {
+        map();
+        locatorNode.querySelectorAll(".pin")[city].click();
+      }),
+    );
   if (i === 4) {
     const models = document.createElement("button");
     models.id = "models";
@@ -325,23 +443,17 @@ function visit(i, project) {
     models.onclick = async () => {
       close();
       await start();
-      game?.alignStop(4, project, true);
+      game?.alignStop(4, activeProject, true);
     };
-    current.querySelector("h2").after(models);
-  }
-  if (i === 4 && project !== undefined) {
-    current
-      .querySelectorAll("details")
-      .forEach((d, j) => (d.open = j === project));
+    current.append(models);
   }
   const next = document.createElement("button");
   next.id = "readNext";
   next.textContent = labels[(i + 1) % labels.length] + "  →";
   next.onclick = () => visit((i + 1) % labels.length);
   panel.append(next);
-  show(names[i] + " · " + labels[i]);
-  if (i === 4 && project !== undefined)
-    current.querySelector("details[open]").scrollIntoView({ block: "start" });
+  $("#toast").hidePopover?.();
+  show(names[i] + " · " + labels[i], i, project);
 }
 function map() {
   restore();
@@ -482,23 +594,6 @@ async function start(dest, overview = false) {
   }
 }
 $("#start").onclick = () => start();
-for (const [id, badge] of [
-  ["work", 3],
-  ["projects", 4],
-  ["skills", 5],
-]) {
-  const items = [...$("#" + id).querySelectorAll("details")];
-  items.forEach(
-    (el, i) =>
-      (el.ontoggle = () => {
-        if (!el.open || !dialog.open) return;
-        data[id] ??= [];
-        if (!data[id].includes(i)) data[id].push(i);
-        save();
-        if (data[id].length === items.length) award(badge);
-      }),
-  );
-}
 $("#duck").onclick = () =>
   award(7, "Rubber Duck found. He’s fixed more bugs than I have.");
 $("#chai").onclick = () => {

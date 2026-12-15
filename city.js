@@ -283,6 +283,11 @@ export async function cityWorld({
     shopLabel = $("#shopLabel");
   let browsing = false,
     selected = 0,
+    reading = null,
+    pageMix = 0,
+    landmarkMix = 0,
+    orbit = 0,
+    orbitAngle = 0,
     scrollAt = 0,
     blend = 0,
     hovered = null,
@@ -360,13 +365,20 @@ export async function cityWorld({
     { passive: false },
   );
   function focusStreet(dt) {
-    blend = reduced
-      ? Number(browsing)
-      : clamp(blend + (browsing ? 1 : -1) * dt * 0.92, 0, 1);
-    if (Math.abs(blend - Number(browsing)) < 0.002) blend = Number(browsing);
-    scrollAt = reduced
-      ? selected
-      : T.MathUtils.damp(scrollAt, selected, 7.4, dt);
+    const open = reading !== null;
+    const street = browsing || open;
+    const destination =
+      reading === -1 ? (avenue.length - 1) / 2 : (reading ?? selected);
+    const step = (value, on, rate) =>
+      reduced ? Number(on) : clamp(value + (on ? 1 : -1) * dt * rate, 0, 1);
+    if (street) landmarkMix = step(landmarkMix, reading === -1, 1.8);
+    pageMix = step(pageMix, open, 1.8);
+    blend = step(blend, street, open || pageMix ? 1.8 : 0.92);
+    orbitAngle = reduced ? orbit : T.MathUtils.damp(orbitAngle, orbit, 9, dt);
+    if (street)
+      scrollAt = reduced
+        ? destination
+        : T.MathUtils.damp(scrollAt, destination, 7.4, dt);
     if (!blend) return;
     const x = lerp(
       avenue[0].x,
@@ -377,13 +389,38 @@ export async function cityWorld({
     const distance =
       cam.aspect < 0.85 ? Math.max(10, 5.24 / cam.aspect) : 10.35;
     shopEye.set(x + 2.48 + look.x * 0.74, 6.2 + look.y * 0.62, -15 + distance);
-    shopLook.set(x, 2.89, -15);
+    const reveal = pageMix * pageMix * (3 - 2 * pageMix);
+    const stacked = innerWidth <= 800;
+    const width = stacked ? 1 : 0.46,
+      height = stacked ? 0.32 : 1;
+    const yaw = 0.25 + orbitAngle;
+    shopEye.x = lerp(shopEye.x, x + Math.sin(yaw) * 10.6, reveal);
+    shopEye.z = lerp(shopEye.z, -15 + Math.cos(yaw) * 10.6, reveal);
+    const monument = landmarkMix ** 2 * (3 - 2 * landmarkMix);
+    shopEye.y += monument * 1.8;
+    shopEye.z += monument * 15;
+    shopLook.set(x, 2.89 + monument * 1.3, -15 + 15 * monument);
     cam.position.lerp(shopEye, u);
     cam.position.y += Math.sin(u * Math.PI) * 15;
     focus.lerp(shopLook, u);
     cam.lookAt(focus);
     cam.fov = lerp(cam.fov, cam.aspect < 0.85 ? 60 : 51, u);
-    cam.clearViewOffset();
+    if (reveal) {
+      // Fit the facade to the unobscured part of the existing canvas.
+      const span = Math.max(
+        (9.4 + monument * 4.6) / height,
+        (7.6 + monument * 6) / (cam.aspect * width),
+      );
+      cam.fov = lerp(cam.fov, (2 * Math.atan(span / 22.2) * 180) / pi, reveal);
+      cam.setViewOffset(
+        innerWidth,
+        innerHeight,
+        (innerWidth * (1 - width) * reveal) / 2,
+        (innerHeight * (1 - height) * reveal) / 2,
+        innerWidth,
+        innerHeight,
+      );
+    } else cam.clearViewOffset();
     cam.updateProjectionMatrix();
   }
   function pickFront() {
@@ -921,7 +958,12 @@ export async function cityWorld({
       keys.clear();
       return;
     }
-    if ($("dialog[open]") && last > 0 && canvas.dataset.ready) {
+    if (
+      reading === null &&
+      $("dialog[open]") &&
+      last > 0 &&
+      canvas.dataset.ready
+    ) {
       keys.clear();
       return;
     }
@@ -960,10 +1002,11 @@ export async function cityWorld({
         mix = 1;
       }
     }
-    if (!flight && state === "walk") focusStreet(dt);
+    if (!flight && (state === "walk" || reading !== null || blend))
+      focusStreet(dt);
     cam.updateMatrixWorld();
     updateOutline(dt);
-    updateMarkers();
+    if (reading === null) updateMarkers();
     const horizon = clamp(
       0.5 +
         cam.getWorldDirection(projected).y /
@@ -984,6 +1027,17 @@ export async function cityWorld({
     enter,
     fly,
     browse,
+    read(i, project) {
+      reading = i == null ? null : address(i, project);
+      if (reading !== null && !blend) {
+        landmarkMix = Number(reading === -1);
+        scrollAt = reading === -1 ? (avenue.length - 1) / 2 : reading;
+      }
+      orbit = 0;
+    },
+    turn(delta) {
+      orbit = clamp(orbit + delta, -0.87, 0.42);
+    },
     alignStop(i, project, force = false) {
       if (browsing || force) browse(true, address(i, project));
     },

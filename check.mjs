@@ -20,7 +20,7 @@ try {
     if (request.url().endsWith(".mp4")) media.push(request.url());
   });
   async function playTrailer(ratio) {
-    await p.click("#glowhall summary");
+    await p.click("#playTrailer");
     const player = p.locator("#trailer[src]");
     await player.evaluate(async (video) => {
       video.muted = true;
@@ -68,7 +68,14 @@ try {
   assert.equal(await p.locator(".client").count(), 4);
   await p.locator(".client").filter({ hasText: "Singapore" }).click();
   await p.locator(".mapInfo button").filter({ hasText: "DBS" }).click();
-  assert.match(await p.textContent("#work details[open] summary"), /Virtusa/);
+  const job = p.locator("#work .entry h3").filter({ hasText: "Virtusa" });
+  await p.waitForTimeout(450);
+  assert(
+    await job.evaluate((el) => {
+      const y = el.getBoundingClientRect().top;
+      return y > 0 && y < innerHeight;
+    }),
+  );
   await p.click("#close");
   await p.click("#night");
   assert.equal(await p.getAttribute("#night", "aria-pressed"), "true");
@@ -88,6 +95,9 @@ try {
   await p.click("#close");
   await p.setViewportSize({ width: 1440, height: 900 });
   await p.click("#map");
+  await p.locator("#places button").first().click();
+  await p.click(".routeSigns button");
+  assert.match(await p.textContent(".mapInfo"), /Golghar/);
   await p.locator("#places button").first().click();
   await p.keyboard.press("Escape");
   await p.keyboard.down("ArrowUp");
@@ -147,6 +157,22 @@ try {
     assert(await p.isVisible("dialog section"));
     if (i === 4) {
       assert.equal(media.length, 0);
+      assert.equal(await p.locator("#reader details").count(), 0);
+      assert.equal(await p.textContent("#sceneTitle"), "CreativeShelf");
+      await p.locator("#glowhall").evaluate((el) => el.scrollIntoView());
+      await p.waitForSelector("#glowhall.here");
+      assert.equal(await p.textContent("#sceneTitle"), "Glowhall");
+      assert(await p.isVisible("#openAtlas"));
+      await p.setViewportSize({ width: 390, height: 844 });
+      await p.waitForFunction(
+        () => document.querySelector("#panel").scrollTop > 100,
+      );
+      assert.equal(await p.textContent("#sceneTitle"), "Glowhall");
+      await p.click("#streetSign button:last-child");
+      assert.equal(await p.textContent("#sceneTitle"), "City Lights");
+      await p.click("#streetSign button:first-child");
+      await p.setViewportSize({ width: 1440, height: 900 });
+      await p.waitForSelector("#glowhall.here");
       await playTrailer("16x9");
     }
     if (i === 8) assert.match(await p.textContent("#contact h2"), /whole city/);
@@ -167,8 +193,8 @@ try {
       .click();
     await p.waitForSelector('#streetNav[data-focused="' + (4 + j) + '"]');
     await p.mouse.click(720, 461);
-    await p.waitForSelector("#reader[open] #projects details[open]");
-    assert.equal(await p.textContent("#projects details[open] summary"), title);
+    await p.waitForSelector("#reader[open] #projects .entry.here");
+    assert.equal(await p.textContent("#projects .entry.here h3"), title);
     await p.keyboard.press("Escape");
   }
   await p.click("#leaveStreet");
@@ -191,7 +217,7 @@ try {
     .first()
     .evaluate((img) => img.decode());
   await playTrailer("9x16");
-  await p.click("#glowhall summary");
+  await p.click("#playTrailer");
   await p.waitForFunction(() => document.querySelector("video").paused);
   assert.deepEqual(errors, []);
   console.log("Portfolio checks passed");

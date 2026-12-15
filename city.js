@@ -1,13 +1,15 @@
+import { advance, hitsCab, barriers } from "./collisions.js";
 import * as T from "three";
 import { road, spots, stops } from "./geometry.js";
 import { district } from "./district.js";
-import { chapters } from "./landmarks.js";
+import { chapters } from "./journey.js";
 import { airplane } from "./flight.js";
 import { walker, cab } from "./travelers.js";
 import { tide } from "./tide.js";
 
 export function cityWorld({
   names,
+  labels,
   chapter,
   city,
   saveCity,
@@ -61,9 +63,11 @@ export function cityWorld({
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const cityRoot = new T.Group();
   scene.add(cityRoot);
+  let bounds;
   function build() {
     seed = 71 + city * 217;
-    return district(city, cityRoot, random);
+    bounds = barriers(city);
+    return district(city, cityRoot, random, bounds);
   }
   let animate = build();
   const flightView = airplane(scene);
@@ -80,7 +84,14 @@ export function cityWorld({
   const markers = names.map((name, i) => {
     const b = document.createElement("button");
     b.className = "marker";
-    b.textContent = name;
+    b.innerHTML =
+      "<b>" +
+      String(i + 1).padStart(2, "0") +
+      "</b><span>" +
+      labels[i] +
+      "<small>" +
+      name +
+      "</small></span>";
     b.onclick = () => {
       travel(i);
       visit(i);
@@ -88,6 +99,30 @@ export function cityWorld({
     world.append(b);
     return b;
   });
+  const radar = document.createElement("div");
+  radar.id = "radar";
+  radar.setAttribute("aria-label", "Local stops");
+  radar.innerHTML = '<div class="ring"></div><i></i>';
+  const compass = radar.querySelector("i");
+  const stopTitle = document.createElement("span");
+  radar.append(stopTitle);
+  const blips = spots.map(([x, z], i) => {
+    const b = document.createElement("button");
+    b.textContent = String(i + 1);
+    b.ariaLabel = labels[i] + " · " + names[i];
+    b.onmouseenter = b.onfocus = () => {
+      stopTitle.textContent = labels[i];
+    };
+    b.onmouseleave = b.onblur = () => {
+      stopTitle.textContent = "";
+    };
+    b.style.left = 50 + x * 3.08 + "%";
+    b.style.top = 50 + z * 3.08 + "%";
+    b.onclick = () => markers[i].click();
+    radar.append(b);
+    return b;
+  });
+  world.append(radar);
   let forcedNight,
     flight = null,
     phase = 0;
@@ -141,6 +176,7 @@ export function cityWorld({
     cityRoot.clear();
     city = i;
     animate = build();
+    explorer.setCity(city);
     put(spots[0]);
     heading = 0;
     pitch = 0.16;
@@ -214,16 +250,8 @@ export function cityWorld({
   function walkable(x, z) {
     return Math.abs(x) < 13.21 && z < 14.34 && z > -13.35 && !blocked(x, z);
   }
-  function blocked(x, z) {
-    if (
-      Math.abs(x - (city === 2 ? 6.15 : 5.19)) < 1.08 &&
-      Math.abs(z - 12.15) < 0.65
-    )
-      return true;
-    if (city === 0)
-      return Math.abs(z) < 2.01 && Math.abs(x) > 1.31 && Math.abs(x) < 3.86;
-    if (city === 1) return Math.hypot(x, z) < 5.12;
-    return Math.abs(x) < 7.6 && Math.abs(z) < 3.17;
+  function blocked(x, z, r = 0.44) {
+    return bounds.blocked(x, z, r) || hitsCab(x, z, r, car.body);
   }
   function floor(x, z) {
     const r = Math.hypot(x, z);
@@ -233,6 +261,9 @@ export function cityWorld({
     p.set(x, floor(x, z), z);
     dirty = true;
   }
+  explorer.setCity(city);
+  placeCab(angle);
+  animate(0, lit, 0, 0, null);
   put(position && walkable(...position) ? position : spots[0]);
   function enter() {
     if (flight) finish();
@@ -254,7 +285,7 @@ export function cityWorld({
     savePosition(spots[i]);
   }
   function placeCab(a, dir = 1) {
-    const [x, z] = road(a, 10.64);
+    const [x, z] = road(a, 10.83);
     car.body.position.set(x, 0.045, z);
     car.body.rotation.order = "YXZ";
     car.body.rotation.set(0, a - pi / 2 + (dir < 0 ? pi : 0), 0);
@@ -270,7 +301,7 @@ export function cityWorld({
       heading = i === 0 ? 0 : Math.atan2(p.x, p.z) + 0.85;
       player.rotation.y = heading;
       savePosition(spots[i]);
-      toast("Arrived at " + names[i] + ". Press E or tap the sign.");
+      toast(names[i] + " · " + labels[i]);
     }
     route = null;
     state = "walk";
@@ -310,11 +341,22 @@ export function cityWorld({
     if (state !== "walk") return;
     angle = Math.atan2(p.x, p.z);
     placeCab(angle);
+    if (hitsCab(p.x, p.z, 0.55, car.body)) {
+      angle -= 0.28;
+      placeCab(angle);
+    }
     routes.showModal();
   }
   names.forEach((name, i) => {
     const b = document.createElement("button");
-    b.textContent = name;
+    b.innerHTML =
+      "<b>" +
+      String(i + 1).padStart(2, "0") +
+      "</b><span>" +
+      labels[i] +
+      "<small>" +
+      name +
+      "</small></span>";
     b.onclick = () => ride(i);
     $("#stops").append(b);
   });
@@ -438,16 +480,13 @@ export function cityWorld({
       }
       return 0;
     }
-    const step = Math.min(speed * dt, len) / len,
-      X = p.x + x * step,
-      Z = p.z + z * step;
-    if (walkable(X, Z)) put([X, Z]);
-    else if (walkable(X, p.z) && Math.abs(x) > 0.01) put([X, p.z]);
-    else if (walkable(p.x, Z) && Math.abs(z) > 0.01) put([p.x, Z]);
-    else {
+    const step = Math.min(speed * dt, len) / len;
+    const [X, Z] = advance(p.x, p.z, x * step, z * step, walkable);
+    if (X === p.x && Z === p.z) {
       goal = null;
       return 0;
     }
+    put([X, Z]);
     player.rotation.y +=
       delta(Math.atan2(-x, -z) - player.rotation.y) * Math.min(1, dt * 14);
     if (!moved) {
@@ -517,25 +556,27 @@ export function cityWorld({
       )
       .multiplyScalar(distance)
       .add(focus);
-    // Keep the lens in front of buildings and cliffs when backing up.
+    // Sweep the camera boom against the same footprints used by the walker.
     let range = mobile ? 3.65 : 3.14;
     for (let f = 0.18; f <= range; f += 0.12) {
       const x = p.x + Math.sin(heading) * f,
         z = p.z + Math.cos(heading) * f;
-      if (blocked(x, z) || z < -13.9 || Math.abs(x) > 14.2) {
-        range = Math.max(0.74, f - 0.15);
+      if (blocked(x, z, 0.15) || z < -13.9 || Math.abs(x) > 14.2) {
+        range = Math.max(0.42, f - 0.15);
         break;
       }
     }
     zoom = range < zoom ? range : lerp(zoom, range, 1 - Math.exp(-dt * 7));
+    // Rise above a close obstacle rather than pushing the camera through the avatar.
+    const lift = Math.max(0, 2.1 - zoom) * 0.88;
     eye.set(
       p.x + Math.sin(heading) * zoom,
-      p.y + 1.32 + zoom * Math.sin(pitch),
+      p.y + 1.57 + zoom * Math.sin(pitch) + lift,
       p.z + Math.cos(heading) * zoom,
     );
     target.set(
       p.x - Math.sin(heading) * 2,
-      p.y + 1.37 - 2 * Math.sin(pitch),
+      p.y + 1.53 - 2 * Math.sin(pitch) - lift * 0.83,
       p.z - Math.cos(heading) * 2,
     );
     cam.position.copy(home).lerp(eye, mix);
@@ -552,11 +593,20 @@ export function cityWorld({
     );
     cam.updateProjectionMatrix();
   }
-  function labels() {
+  function updateMarkers() {
     near = -1;
     let nd = 1.86;
     const riding = state === "ride";
     world.classList.toggle("riding", riding);
+    const occupied = [];
+    const narrow = innerWidth < 760;
+    const safeTop = narrow
+      ? innerHeight * 0.22 + 25
+      : innerWidth <= 1080
+        ? innerHeight * 0.13 + 63
+        : innerHeight * 0.05 + 63;
+    const half = narrow ? 62 : 76;
+    const candidates = [];
     markers.forEach((b, i) => {
       const [x, z] = spots[i],
         d = Math.hypot(p.x - x, p.z - z);
@@ -564,23 +614,57 @@ export function cityWorld({
         nd = d;
         near = i;
       }
-      projected.set(x, floor(x, z) + 1.94, z).project(cam);
-      b.hidden =
-        entry < 1 ||
-        riding ||
-        d > 11 ||
-        projected.z > 1 ||
-        projected.z < 0 ||
-        Math.abs(projected.x) > 1 - 110 / innerWidth ||
-        projected.y > 1 - 215 / innerHeight ||
-        projected.y < -0.68 ||
-        d < 1.05;
-      if (!b.hidden) {
-        b.classList.toggle("lit", !!lit(i));
-        b.style.left = (1 + projected.x) * 50 + "%";
-        b.style.top = (1 - projected.y) * 50 + "%";
-      }
+      b.hidden = true;
+      if (entry < 1 || riding || d > 18 || d < 1.45) return;
+      projected.set(x, floor(x, z) + 2.24, z).project(cam);
+      if (projected.z < 0 || projected.z > 1 || Math.abs(projected.x) > 1.08)
+        return;
+      const left = clamp(
+        ((1 + projected.x) * innerWidth) / 2,
+        half + 6,
+        innerWidth - half - 6,
+      );
+      const top = clamp(
+        ((1 - projected.y) * innerHeight) / 2,
+        safeTop + 48,
+        innerHeight * 0.72,
+      );
+      candidates.push({ d, left, top, b, i });
     });
+    for (const { d, left, top, b, i } of candidates.sort((a, b) => a.d - b.d)) {
+      if (innerWidth > 870 && left < 324 && top < innerHeight * 0.17 + 244)
+        continue;
+      if (occupied.length >= (narrow ? 2 : 4)) break;
+      if (
+        occupied.some(
+          ([x, y]) =>
+            Math.abs(x - left) < 2 * half + 6 && Math.abs(y - top) < 63,
+        )
+      )
+        continue;
+      if (
+        top > innerHeight * 0.48 &&
+        Math.abs(left - innerWidth / 2) < half + 55
+      )
+        continue;
+      b.classList.toggle("lit", !!lit(i));
+      b.style.left = left + "px";
+      b.style.top = top + "px";
+      b.hidden = false;
+      occupied.push([left, top]);
+    }
+    compass.style.left = 50 + p.x * 2.23 + "%";
+    compass.style.top = 50 + p.z * 2.23 + "%";
+    compass.style.transform =
+      "translate(-50%,-50%) rotate(" + -heading + "rad)";
+    blips.forEach((b, i) => {
+      b.classList.toggle("here", i === near);
+      b.classList.toggle("seen", !!lit(i));
+    });
+    $("#controls").textContent =
+      near >= 0
+        ? names[near] + "　·　" + labels[near]
+        : "WASD to walk　·　Drag to look　·　T for taxi";
     const msg = flight
       ? "Skip flight"
       : riding
@@ -588,7 +672,7 @@ export function cityWorld({
         : entry < 1
           ? "Skip arrival"
           : near >= 0
-            ? "E  ·  " + names[near]
+            ? (narrow ? "Open " : "E  ·  ") + labels[near]
             : "M  ·  City map";
     if (hint.textContent !== msg) hint.textContent = msg;
   }
@@ -623,7 +707,7 @@ export function cityWorld({
     scene.fog.near = lerp(Math.max(53, cam.aspect < 0.94 ? 66 : 53), 17, mix);
     scene.fog.far = lerp(116, 78, mix);
     scene.fog.color.set(0x836586).lerp(new T.Color(0x172641), phase);
-    animate(t, lit, phase);
+    animate(t, lit, phase, dt, player.visible ? p : null);
     explorer.animate(t, dt, speed);
     camera(dt, mix);
     if (flight) {
@@ -639,7 +723,7 @@ export function cityWorld({
       }
     }
     cam.updateMatrixWorld();
-    labels();
+    updateMarkers();
     const horizon = clamp(
       0.5 +
         cam.getWorldDirection(projected).y /
@@ -652,5 +736,5 @@ export function cityWorld({
   }
   car.inside.visible = false;
   requestAnimationFrame(frame);
-  return { travel, enter };
+  return { travel, enter, fly };
 }

@@ -1,9 +1,10 @@
+import { sedan } from "./travelers.js";
 import { street } from "./street.js";
 import * as T from "three";
 import { tools, batch, colors, road, spots, water } from "./geometry.js";
-import { landmark, chapters, sign } from "./landmarks.js";
+import { landmark, sign } from "./landmarks.js";
 
-export function district(index, scene, random) {
+export function district(index, scene, random, bounds) {
   const land = new T.Group();
   scene.add(land);
   const { box, cyl, oval, pole, mesh } = tools(land),
@@ -48,6 +49,7 @@ export function district(index, scene, random) {
     return sprite;
   }
   function flag(x, y, z, w, base = 0) {
+    if (base === 0) bounds.circle(x, z, 0.058);
     pole([x, base, z], [x, y + 0.11, z], 0.032, brass);
     oval(x, y + 0.14, z, 0.076, 0.076, 0.076, brass);
     const h = w * 0.202;
@@ -61,6 +63,21 @@ export function district(index, scene, random) {
       );
       cloth.flex = (X) => -(X - x) * 0.172;
     }
+    for (let j = 0; j < 24; j++) {
+      const a = (j * Math.PI) / 12;
+      const spoke = pole(
+        [x + w * 0.5, y - 1.5 * h, z + 0.009],
+        [
+          x + w * 0.5 + h * 0.39 * Math.cos(a),
+          y - 1.5 * h + h * 0.39 * Math.sin(a),
+          z + 0.009,
+        ],
+        0.004,
+        0x092866,
+        4,
+      );
+      spoke.flex = (X) => -(X - x) * 0.172;
+    }
     for (let j = 0; j < 2; j++)
       mesh(
         new T.TorusGeometry(h * 0.408, 0.024, 5, 21),
@@ -72,10 +89,10 @@ export function district(index, scene, random) {
   }
   const plaza = [0x997759, 0xb07952, 0xc08568, 0x888479][index];
   box(0, -0.61, -15, 126, 1.17, 60, plaza);
-  cyl(0, 0.001, 0, 11.49, 11.49, 0.054, 0x343540, 144);
-  cyl(0, 0.035, 0, 8.51, 8.51, 0.071, plaza, 144);
+  cyl(0, 0.001, 0, 11.87, 11.87, 0.054, 0x343540, 144);
+  cyl(0, 0.035, 0, 8.39, 8.39, 0.071, plaza, 144);
   cyl(0, 0.08, 0, 7.64, 7.64, 0.087, index === 2 ? 0xe2a975 : 0x697e45, 112);
-  for (const r of [8.53, 11.48]) {
+  for (const r of [8.39, 11.87]) {
     mesh(
       new T.TorusGeometry(r, 0.064, 6, 160),
       0xedc890,
@@ -124,6 +141,7 @@ export function district(index, scene, random) {
     return ring;
   }
   function lamp(x, z, n = -1, h = 2.48) {
+    bounds.circle(x, z, 0.158);
     pool(x, Math.hypot(x, z) < 11.8 ? 0.14 : 0.044, z, 4.8, 4.8, 0.44);
 
     cyl(x, h * 0.5, z, 0.038, 0.071, h, ink);
@@ -150,7 +168,7 @@ export function district(index, scene, random) {
     if (j % 4 === 0) lamp(x, 14.69, -1, 2.27);
   }
   spots.forEach(([x, z], i) =>
-    lamp(x * 1.067 + (i === 0 ? 2.04 : 0.54), z * 1.067, i),
+    lamp(x * 1.069 + (i === 0 ? 2.04 : 0), z * 1.069, i),
   );
   for (let j = 0; j < 16; j++) {
     const a = ((j + 0.5) * tau) / 16,
@@ -159,6 +177,8 @@ export function district(index, scene, random) {
     if (Math.abs(x) < 2.6) continue;
     for (let k = 0; k < 12; k++) {
       const [u, v] = road(a + k * 0.026, 7.29);
+      if (index >= 2 && Math.abs(v) < 3.55) continue;
+      bounds.circle(u, v, 0.29);
       oval(
         u,
         0.261,
@@ -169,6 +189,8 @@ export function district(index, scene, random) {
         pick([0x30643f, 0x486a2b, 0x547a43]),
         0,
       );
+      if (index >= 2 && Math.abs(v) < 3.55) continue;
+      bounds.circle(u, v, 0.29);
       oval(
         u,
         0.466,
@@ -182,6 +204,14 @@ export function district(index, scene, random) {
     }
   }
   function tree(x, z, h) {
+    if (spots.some(([a, b]) => Math.hypot(x - a, z - b) < 1.19)) return;
+    if (
+      (Math.abs(x) < 4.6 && z < -12.7) ||
+      (z > 2 && z < 7 && Math.abs(x) > 13)
+    )
+      return;
+    if (bounds.blocked(x, z, 0.56)) return;
+    bounds.circle(x, z, 0.172);
     const clr =
       index === 3 && random() > 0.54
         ? [0x963534, 0xe25232, 0xfc7d36]
@@ -247,6 +277,22 @@ export function district(index, scene, random) {
         box(x + s * 0.67, 1 + k * 0.28, z + 1.66, 1.04, 0.032, 0.03, wood);
       if (height > 4.27) box(x + s * 0.74, 3.56, z + 1.63, 0.762, 1, 0.08, ink);
     }
+    // Recessed first-floor windows and parapet cornices wrap the side streets.
+    for (const side of [-1, 1]) {
+      for (let k = 0; k < 3; k++) {
+        const v = z - 0.98 + k * 0.99;
+        box(x + side * 1.709, 1.41, v, 0.05, 1.52, 0.715, 0x493230);
+        box(x + side * 1.749, 1.41, v, 0.032, 1.28, 0.55, 0xc68343);
+        box(x + side * 1.78, 1.41, v, 0.03, 1.27, 0.045, 0x402e22);
+        for (let j = 0; j < 3; j++)
+          box(x + side * 1.78, 1.03 + j * 0.39, v, 0.03, 0.04, 0.59, 0x402e22);
+        box(x + side * 1.77, 0.67, v, 0.21, 0.11, 0.832, ivory);
+        if (height > 4.2)
+          box(x + side * 1.74, 3.51, v, 0.055, 0.858, 0.57, ink);
+      }
+    }
+    for (const y of [height - 0.27, height + 0.22])
+      box(x, y, z, 3.57, 0.108, 3.44, 0xb67e56);
     for (let k = -5; k <= 5; k++)
       box(
         x + k * 0.298,
@@ -280,6 +326,7 @@ export function district(index, scene, random) {
       z = Math.cos(a) * r;
     if (z > 10) continue;
     const h =
+        (x < -10 && x > -26 && z < -10 ? 0.46 : 1) *
         (3.4 + random() ** 2 * (index === 3 ? 20 : 13)) *
         (Math.abs(x) < 12 ? 0.54 : 1) *
         (index === 1 ? 0.63 : index === 2 ? 0.69 : 1),
@@ -361,8 +408,11 @@ export function district(index, scene, random) {
   let train;
   if (index === 3) {
     box(0, 4.32, -12.76, 58, 0.53, 1.84, 0x8f919b);
-    for (let i = -5; i <= 5; i++)
-      box(i * 5.6, 2.12, -12.76, 0.49, 4.21, 0.58, 0x777887);
+    for (let i = -5; i <= 5; i++) {
+      const x = i * 5.6 + 2.8;
+      bounds.box(x, -12.76, 0.245, 0.29);
+      box(x, 2.12, -12.76, 0.49, 4.21, 0.58, 0x777887);
+    }
     train = new T.Group();
     scene.add(train);
     const metro = tools(train);
@@ -387,33 +437,11 @@ export function district(index, scene, random) {
   for (let i = 0; i < 4; i++) {
     const g = new T.Group();
     scene.add(g);
-    const car = tools(g);
-    const paint = [0x20865c, 0x9c4031, 0x11714c, 0x448594][i];
-    car.box(0, 0.417, 0, 1.09, 0.46, 1.88, paint, 0.133);
-    car.box(0, 0.881, 0.114, 1.04, 0.57, 1.49, ink, 0.136);
-    car.box(0, 1.16, 0.095, 1.14, 0.24, 1.621, i % 2 ? ivory : 0xffb21c, 0.116);
-    for (const s of [-1, 1]) {
-      car.box(s * 0.521, 0.858, 0.12, 0.041, 0.61, 0.074, paint);
-      for (const z of [-0.601, 0.61])
-        car.cyl(0.53 * s, 0.242, z, 0.232, 0.232, 0.102, ink).rotation.z =
-          pi / 2;
-      car.oval(
-        s * 0.347,
-        0.454,
-        -0.948,
-        0.092,
-        0.084,
-        0.044,
-        0xffdc82,
-        1,
-        true,
-      );
-      car.box(s * 0.347, 0.434, 0.948, 0.14, 0.087, 0.03, 0xff3514, 0, true);
-    }
-    batch(g);
-    vehicles.push(g);
+    sedan(g, [0x11615b, 0x832923, 0xc0b8a1, 0x415b73][i]);
+    g.scale.setScalar(0.76);
+    vehicles.push({ g, a: (i * Math.PI) / 2 + 0.54 });
   }
-  const bustle = street(index, scene, land, random);
+  const bustle = street(index, scene, land, random, bounds);
   batch(land, time);
   // Bake pools of tungsten light into the paving and the uplights into masonry.
   for (const obj of land.children) {
@@ -448,21 +476,30 @@ export function district(index, scene, random) {
     scene.add(light);
     return light;
   });
-  return (t, lit, night) => {
+  for (const v of vehicles) bounds.dynamic.push({ obj: v.g, radius: 1.46 });
+  return (t, lit, night, dt, player) => {
     for (const l of lights) l.intensity = 13 + night * 42;
     for (const [ring, power] of pools)
       ring.material.opacity = power * (0.45 + night);
 
     time.value = t;
-    bustle(t);
+    bustle(t, dt, player);
     if (train) train.position.x = ((t * 4.2 + 8) % 78) - 46;
-    vehicles.forEach((v, i) => {
-      const dir = -1,
-        a = dir * t * 0.221 + i * 1.571 + 0.54,
-        [x, z] = road(a, 9.31);
-      v.position.set(x, 0.045, z);
-      v.rotation.y = a - (dir * pi) / 2;
-    });
+    for (const v of vehicles) {
+      const next = v.a - dt * 0.221,
+        [x, z] = road(next, 9.13);
+      const canMove =
+        (!player || Math.hypot(player.x - x, player.z - z) > 1.94) &&
+        vehicles.every(
+          (other) =>
+            other === v ||
+            Math.hypot(other.g.position.x - x, other.g.position.z - z) > 3.16,
+        );
+      if (canMove) v.a = next;
+      const [u, w] = road(v.a, 9.13);
+      v.g.position.set(u, 0.038, w);
+      v.g.rotation.y = v.a + pi / 2;
+    }
     for (const [sprite, alpha] of bulbs)
       sprite.material.opacity = alpha * (0.99 + night * 0.27);
     lamps.forEach(([glow, i]) => glow.scale.setScalar(lit(i) ? 3.56 : 2.6));

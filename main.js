@@ -1,3 +1,4 @@
+import { atlas, artifacts } from "./journey.js";
 import {
   createIcons,
   VolumeX,
@@ -45,7 +46,7 @@ const labels = [
 ];
 const achievements = [
   "First Steps",
-  "Lantern Lighter",
+  "First Stop",
   "Market Open",
   "Time Traveller",
   "Crate Digger",
@@ -143,7 +144,7 @@ function update() {
     { length: 8 },
     (_, i) => '<i class="' + (i < count() ? "on" : "") + '"></i>',
   ).join("");
-  $("#count span").textContent = count() + " / 8 lanterns lit";
+  $("#count span").textContent = count() + " / 8 stops visited";
   $("#awards").innerHTML =
     "<h3>Your achievements</h3>" +
     achievements
@@ -158,7 +159,7 @@ function update() {
       .join("") +
     '<p><button id="reset">Reset my progress</button></p>';
   $("#reset").onclick = () => {
-    if (confirm("Reset all lanterns and achievements?")) {
+    if (confirm("Reset all stops and achievements?")) {
       data = { flat: data.flat };
       save();
       location.reload();
@@ -184,7 +185,7 @@ function light(i) {
   setTimeout(() => tone(825), 140);
   update();
   award(1);
-  toast("Lantern lit. " + (8 - count()) + " to go.");
+  toast("Stop visited. " + (8 - count()) + " to go.");
   if (i === 3) award(2, "Market open. No real money was harmed.");
   if (count() === 8) {
     if (Date.now() - data.start < 120000) award(9);
@@ -220,6 +221,7 @@ function restore() {
   }
   $("iframe")?.remove();
   $("#watch").hidden = false;
+  dialog.classList.remove("atlas");
   panel.replaceChildren();
 }
 function close() {
@@ -247,6 +249,8 @@ function chapter(info) {
     info.era +
     "</small><p>" +
     info.story +
+    '</p><p class="prop">Carrying · ' +
+    artifacts[data.city || 0] +
     '</p><button class="primary">' +
     labels[info.panel] +
     " →</button>";
@@ -267,17 +271,41 @@ function visit(i) {
 }
 function map() {
   restore();
+  dialog.classList.add("atlas");
   panel.innerHTML =
-    '<h2>City map</h2><div id="places"></div><p>Walk with WASD, drag to look around and press T for a taxi. Select a place below for instant travel.</p><button id="quick">Recruiter mode</button>';
+    '<div class="atlasTabs"><button>India · My journey</button><button>Client countries</button></div><div class="mapBody"><div class="geography"></div><div class="mapInfo"></div></div><small>Portfolio stops · Instant travel</small><div id="places"></div><button id="quick">Recruiter mode</button>';
+  const current = data.city || 0;
+  atlas(
+    panel,
+    current,
+    async (i) => {
+      close();
+      await start(undefined, true);
+      if (!game) return;
+      if (i !== current) game.fly(i);
+      else {
+        await start(0);
+        $("#chapter").click();
+      }
+    },
+    (job) => {
+      visit(2);
+      const list = [...document.querySelectorAll("#work details")];
+      list.forEach((el, i) => (el.open = i === job));
+      list[job].scrollIntoView({ block: "center" });
+    },
+  );
+
   names.forEach((name, i) => {
     const b = document.createElement("button");
     b.innerHTML =
-      '<img src="/lantern.svg" alt="" class="' +
-      (data.lit?.includes(i) ? "" : "dim") +
-      '">' +
+      "<b>" +
+      (data.lit?.includes(i) ? "✓" : String(i + 1).padStart(2, "0")) +
+      "</b><span>" +
       labels[i] +
-      "<br>" +
-      name;
+      "<small>" +
+      name +
+      "</small></span>";
     b.onclick = async () => {
       close();
       await start(i);
@@ -285,15 +313,8 @@ function map() {
     };
     $("#places").append(b);
   });
-  const flights = document.createElement("button");
-  flights.innerHTML = "✈　Flights";
-  flights.onclick = () => {
-    close();
-    $("#destinations").showModal();
-  };
-  panel.append(" ", flights);
   $("#quick").onclick = () => flat(true);
-  show("City Lights · " + count() + " of 8 lit");
+  show("City Lights · Travel guide");
 }
 $("#map").onclick = map;
 $("#count").onclick = () => visit(7);
@@ -323,6 +344,7 @@ async function start(dest, overview = false) {
       loading ??= import("./city.js").then((m) =>
         m.cityWorld({
           names,
+          labels,
           chapter,
           visit,
           lit: (i) => data.lit?.includes(i),
@@ -467,7 +489,7 @@ if (
   if (location.hash)
     document.getElementById(location.hash.slice(1))?.scrollIntoView();
 } else if (count())
-  toast("Welcome back. You’ve lit " + count() + " of 8 lanterns.");
+  toast("Welcome back. You’ve visited " + count() + " of 8 stops.");
 if (new Date().getHours() < 5)
   award(10, "Night Owl. Go to sleep. Then email me.");
 console.info("Hey, fellow dev. We should probably talk: " + email);

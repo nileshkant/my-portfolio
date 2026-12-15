@@ -3,7 +3,7 @@ import { batch, tools, colors, road, water } from "./geometry.js";
 import { sign } from "./landmarks.js";
 
 // Moving details stay in world space so the same geometry appears in the water.
-export function street(city, scene, land, random) {
+export function street(city, scene, land, random, bounds) {
   const { ink, wood, red, ivory, brass } = colors;
   const { box, cyl, pole, oval, mesh } = tools(land);
   const crowds = [],
@@ -16,44 +16,59 @@ export function street(city, scene, land, random) {
       0xc56b36, 0xad3348, 0x367b86, 0xf1ac45, 0x268877, 0xd7533d, 0x434c8c,
     ][j];
     const skin = j % 2 ? 0xb97246 : 0x8d4d2e;
-    cyl(0, 0.548, 0, 0.154, j % 3 ? 0.183 : 0.235, j % 3 ? 0.41 : 0.59, fabric);
-    oval(0, 0.889, 0, 0.144, 0.172, 0.143, skin);
-    oval(0, 0.974, 0.022, 0.154, 0.11, 0.151, ink);
-    if (j % 2) oval(0, 0.86, 0.113, 0.114, 0.197, 0.084, ink);
+    const pants = [0x233046, 0x47342e, 0x293842][j % 3];
+    cyl(0, 1.05, 0, 0.2, 0.165, 0.48, fabric, 16).scale.z = 0.66;
+    oval(0, 1.257, 0, 0.21, 0.084, 0.133, fabric, 2);
+    oval(0, 0.815, 0, 0.169, 0.092, 0.11, pants);
+    if (j % 3 === 0)
+      cyl(0, 0.78, 0, 0.17, 0.213, 0.26, fabric, 16).scale.z = 0.72;
+    cyl(0, 1.34, 0, 0.069, 0.075, 0.138, skin);
+    cyl(0, 1.31, 0, 0.093, 0.112, 0.042, fabric);
+    oval(0, 1.49, -0.016, 0.118, 0.161, 0.124, skin, 2);
+    oval(0, 1.58, 0, 0.132, 0.099, 0.141, ink, 2);
+    oval(0, 1.49, 0.064, 0.122, 0.135, 0.08, ink);
+    if (j % 2) oval(0, 1.363, 0.119, 0.113, 0.185, 0.057, ink);
     const parts = [];
     for (const side of [-1, 1]) {
-      for (const leg of [true, false]) {
-        const limb = new T.Group();
-        body.add(limb);
-        limb.position.set((leg ? 0.082 : 0.178) * side, leg ? 0.381 : 0.698, 0);
-        const t = tools(limb);
-        t.cyl(
-          0,
-          -0.139,
-          0,
-          leg ? 0.069 : 0.055,
-          leg ? 0.053 : 0.049,
-          leg ? 0.331 : 0.25,
-          leg ? ink : fabric,
-        );
-        t.oval(
-          0,
-          leg ? -0.322 : -0.27,
-          leg ? -0.037 : 0,
-          0.054,
-          0.063,
-          leg ? 0.109 : 0.059,
-          leg ? ink : skin,
-        );
-        parts.push({ limb, phase: side * (leg ? 1 : -1) });
-        batch(limb);
-      }
+      oval(0.111 * side, 1.48, 0, 0.019, 0.032, 0.022, skin);
+      oval(0.045 * side, 1.494, -0.132, 0.009, 0.012, 0.007, ink);
+      const arm = new T.Group(),
+        thigh = new T.Group(),
+        knee = new T.Group();
+      arm.position.set(0.205 * side, 1.247, 0);
+      thigh.position.set(0.088 * side, 0.81, 0);
+      knee.position.y = -0.4;
+      const sleeve = tools(arm),
+        upper = tools(thigh),
+        lower = tools(knee);
+      sleeve.oval(0, -0.025, 0, 0.064, 0.078, 0.078, fabric);
+      sleeve.cyl(0, -0.156, 0, 0.065, 0.052, 0.3, fabric);
+      sleeve.cyl(
+        0,
+        -0.414,
+        -0.026,
+        0.049,
+        0.032,
+        0.25,
+        j % 2 ? fabric : skin,
+      ).rotation.x = 0.2;
+      sleeve.oval(0, -0.578, -0.057, 0.039, 0.069, 0.047, skin);
+      upper.cyl(0, -0.19, 0, 0.085, 0.063, 0.42, pants);
+      lower.oval(0, 0, 0, 0.064, 0.064, 0.063, pants);
+      lower.cyl(0, -0.163, 0, 0.065, 0.047, 0.33, pants);
+      lower.oval(0, -0.355, -0.036, 0.059, 0.054, 0.115, ink);
+      lower.oval(0, -0.389, -0.036, 0.061, 0.02, 0.116, j % 2 ? wood : ivory);
+      for (const part of [arm, thigh, knee]) batch(part);
+      thigh.add(knee);
+      body.add(arm, thigh);
+      parts.push({ arm, thigh, knee, side });
     }
     batch(torso);
     body.add(torso);
     scene.add(body);
-    body.scale.setScalar(0.86 + random() * 0.21);
-    crowds.push({ body, parts });
+    body.scale.setScalar(0.88 + random() * 0.1);
+    crowds.push({ body, parts, a: j * 0.89 + 0.18 });
+    bounds.dynamic.push({ obj: body, radius: 0.237 });
   }
   for (let i = 0; i < 7; i++) {
     const bird = new T.Group(),
@@ -88,7 +103,7 @@ export function street(city, scene, land, random) {
   }
   // Tea pushcart or flower seller on the forecourt.
   const x = city === 2 ? 6.15 : 5.19,
-    z = 12.15;
+    z = 13.16;
   box(x, 0.694, z, 1.81, 0.59, 0.86, city === 3 ? 0x24554b : 0xb44229, 0.047);
   box(x, 1, z, 1.96, 0.081, 0.99, wood);
   for (const side of [-1, 1]) {
@@ -185,7 +200,7 @@ export function street(city, scene, land, random) {
       }
     }
   }
-  return (t) => {
+  return (t, dt, player) => {
     if (boat) {
       boat.position.set(
         1.5 + Math.sin(t * 0.16) * 3.4,
@@ -194,14 +209,33 @@ export function street(city, scene, land, random) {
       );
       boat.rotation.set(Math.sin(t) * 0.035, 0.14, 0.024 * Math.sin(t * 1.74));
     }
-    crowds.forEach(({ body, parts }, i) => {
-      const dir = i % 2 ? 1 : -1,
-        a = i * 2.37 + dir * t * 0.052;
-      const [u, v] = road(a, i % 2 ? 11.92 : 12.51);
-      body.position.set(u, 0.029 + 0.015 * Math.sin(t * 9 + i), v);
+    crowds.forEach((person, i) => {
+      const { body, parts } = person,
+        dir = -1,
+        next = person.a - 0.052 * dt;
+      const [x, z] = road(next, 12.115);
+      const moving =
+        (!player || Math.hypot(player.x - x, player.z - z) > 0.76) &&
+        crowds.every(
+          (other) =>
+            other === person ||
+            Math.hypot(other.body.position.x - x, other.body.position.z - z) >
+              0.63,
+        );
+      if (moving) person.a = next;
+      const a = person.a,
+        [u, v] = road(a, 12.115);
+      person.stride = (person.stride ?? i) + (moving ? dt * 4.65 : 0);
+      person.pace = T.MathUtils.damp(person.pace ?? 0, Number(moving), 12, dt);
+      const { stride, pace } = person;
+      body.position.set(u, 0.022 + 0.014 * pace * Math.cos(2 * stride), v);
       body.rotation.y = a - (dir * Math.PI) / 2;
-      for (const { limb, phase } of parts)
-        limb.rotation.x = 0.41 * Math.sin(t * 4.5 + i) * phase;
+      for (const { arm, thigh, knee, side } of parts) {
+        const swing = pace * side * Math.sin(stride);
+        arm.rotation.x = -0.24 * swing;
+        thigh.rotation.x = 0.316 * swing;
+        knee.rotation.x = -0.41 * pace * Math.max(0, side * Math.cos(stride));
+      }
     });
     birds.forEach(({ bird, wings }, j) => {
       const a = t * 0.077 + j * 0.045;

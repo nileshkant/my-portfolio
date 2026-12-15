@@ -47,6 +47,22 @@ try {
     assert(area && area.x >= 0 && area.y + area.height < height);
   }
   await p.waitForSelector("canvas[data-ready]");
+  await p.click("#map");
+  assert.equal(await p.locator(".pin").count(), 4);
+  await p.locator(".pin").filter({ hasText: "Jaipur" }).click();
+  assert.match(await p.textContent(".mapInfo"), /Hawa Mahal/);
+  await p.click(".mapInfo .primary");
+  await p.waitForSelector("body.flying", { state: "attached" });
+  await p.keyboard.press("Escape");
+  assert.equal(await p.textContent("#location"), "Jaipur");
+  await p.click("#map");
+  await p.click(".atlasTabs button:last-child");
+  assert.equal(await p.locator(".clientRows button").count(), 7);
+  await p.locator(".clientRows button").filter({ hasText: "DBS" }).click();
+  assert.match(await p.textContent(".mapInfo h3"), /Bengaluru → Singapore/);
+  await p.click(".mapInfo .primary");
+  assert.match(await p.textContent("#work details[open] summary"), /Virtusa/);
+  await p.click("#close");
   await p.click("#night");
   assert.equal(await p.getAttribute("#night", "aria-pressed"), "true");
   await p.click("#night");
@@ -69,9 +85,16 @@ try {
   await p.keyboard.down("ArrowUp");
   await p.waitForTimeout(500);
   await p.keyboard.up("ArrowUp");
+  assert.equal(await p.locator("#radar button").count(), 9);
+  assert(!(await p.textContent("#world")).includes("undefined"));
   await p.click("#chapter");
   assert.match(await p.textContent("#panel"), /Schwab/);
   await p.click("#close");
+  await p.keyboard.down("KeyA");
+  await p.keyboard.down("KeyW");
+  await p.waitForTimeout(1200);
+  await p.keyboard.up("KeyW");
+  await p.keyboard.up("KeyA");
   await p.click("#taxi");
   await p.locator("#stops button").nth(4).click();
   await p.waitForSelector(".riding");
@@ -82,7 +105,7 @@ try {
   await p.waitForFunction(
     () =>
       !document.querySelector(".riding") &&
-      document.querySelector("#hint").textContent.includes("Workshop"),
+      document.querySelector("#hint").textContent.includes("Projects"),
   );
   await p.keyboard.press("e");
   await p.waitForSelector("dialog[open] #projects");

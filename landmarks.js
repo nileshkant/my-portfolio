@@ -1,47 +1,5 @@
 import * as T from "three";
 import { tools } from "./geometry.js";
-export const chapters = [
-  {
-    name: "New Delhi",
-    code: "DEL",
-    place: "India Gate",
-    era: "2023 — now",
-    title: "Leading a trading team",
-    story:
-      "New Delhi is home now. I lead five engineers working on Charles Schwab’s thinkorswim web platform at Iris Software. The challenge is keeping a trading screen responsive while prices and orders change in real time.",
-    panel: 3,
-  },
-  {
-    name: "Patna",
-    code: "PAT",
-    place: "Golghar & the Ganga",
-    era: "Growing up",
-    title: "Where I grew up",
-    story:
-      "I was born and raised in Patna, Bihar. I studied at Kendriya Vidyalaya, Danapur Cantt, and then took physics, chemistry and mathematics at A. N. College before heading to Jaipur.",
-    panel: 1,
-  },
-  {
-    name: "Jaipur",
-    code: "JAI",
-    place: "Hawa Mahal",
-    era: "2013 — 2017",
-    title: "My engineering years",
-    story:
-      "I moved from Patna to Jaipur for a B.Tech in Electronics and Communication Engineering at Arya College. I graduated in 2017, the year I started writing JavaScript professionally.",
-    panel: 1,
-  },
-  {
-    name: "Bengaluru",
-    code: "BLR",
-    place: "Vidhana Soudha",
-    era: "2017 — 2023",
-    title: "My first engineering teams",
-    story:
-      "I started my software career in Bengaluru. At Sakhatech, Virtusa and Genpact I worked on wealth management, banking, payments and PayPal’s signup experience before moving to Delhi.",
-    panel: 2,
-  },
-];
 export function sign(
   group,
   x,
@@ -199,7 +157,18 @@ export function landmark(index, group, scene, bloom, flag) {
       );
     cyl(0, 9.39, 0, 1.24, 1.37, 0.29, stone, 36);
     cyl(0, 9.57, 0, 1.36, 1.28, 0.12, trim, 36);
-    for (const s of [-1, 1]) flag(s * 4.98, 5.68, 1.83, 1.62);
+    for (const side of [-1, 1]) {
+      for (let n = 0; n < 35; n++) {
+        const a = (n * Math.PI) / 34;
+        pole(
+          [1.81 * Math.cos(a), 4.45 + 1.81 * Math.sin(a), side * 1.654],
+          [2.04 * Math.cos(a), 4.45 + 2.04 * Math.sin(a), side * 1.654],
+          0.011,
+          0x995638,
+        );
+      }
+      flag(side * 4.98, 5.68, 1.83, 1.62);
+    }
   } else if (index === 1) {
     const ochre = 0xdab57b;
     cyl(0, 0.28, 0, 4.86, 5.08, 0.56, rust, 48);
@@ -213,6 +182,7 @@ export function landmark(index, group, scene, bloom, flag) {
     );
     mesh(new T.LatheGeometry(points, 64), ochre, 0, 0, 0);
     cyl(0, 7.43, 0, 0.98, 1.26, 0.23, trim, 36);
+    const rails = [null, null];
     for (let i = 0; i < 66; i++) {
       const a = (i / 66) * Math.PI * 1.23,
         r = 0.57 + 3.89 * Math.sqrt(1 - (i / 66) ** 2) + 0.26;
@@ -221,7 +191,15 @@ export function landmark(index, group, scene, bloom, flag) {
           z = Math.cos(a) * r,
           y = 0.59 + i * 0.104;
         box(x, y, z, 0.37, 0.14, 0.732, rust).rotation.y = s * a;
-        pole([x, y, z], [x, y + 0.35, z], 0.035, trim);
+        const handrail = [
+          x + Math.sin(a) * s * 0.286,
+          y + 0.39,
+          z + Math.cos(a) * 0.286,
+        ];
+        pole([handrail[0], y, handrail[2]], handrail, 0.025, trim);
+        if (rails[(s + 1) / 2])
+          pole(rails[(s + 1) / 2], handrail, 0.034, bronze);
+        rails[(s + 1) / 2] = handrail;
       }
     }
     for (let j = 0; j < 34; j++)
@@ -253,7 +231,8 @@ export function landmark(index, group, scene, bloom, flag) {
       for (let i = -n; i <= n; i++) {
         const x = i * 1.13,
           z = 1.88 + 0.15 * Math.cos(i * Math.PI);
-        cyl(x, y + 0.67, z, 0.517, 0.519, 1.52, 0xd05a41, 8);
+        cyl(x, y + 0.67, z, 0.517, 0.519, 1.52, 0xb7503e, 8);
+        // Projecting jharokhas with pale stone lattice and scalloped arches.
         for (let k = -1; k <= 1; k++) {
           const a = k * 0.692,
             X = x + Math.sin(a) * 0.483,
@@ -269,8 +248,40 @@ export function landmark(index, group, scene, bloom, flag) {
             0,
             (i + j + k) % 3 === 0,
           ).rotation.y = a;
-          oval(X, y + 1.025, Z, 0.124, 0.171, 0.121, trim, 1);
-          box(X, y + 0.64, Z + 0.029, 0.025, 0.61, 0.025, trim);
+          const front = (u, v, w, h, color = trim) =>
+            (box(
+              X + Math.sin(a) * 0.044 + Math.cos(a) * u,
+              y + v,
+              Z + Math.cos(a) * 0.044 - Math.sin(a) * u,
+              w,
+              h,
+              0.023,
+              color,
+            ).rotation.y = a);
+          for (const side of [-1, 1]) {
+            front(side * 0.123, 0.659, 0.028, 0.688);
+            front(side * 0.056, 0.656, 0.009, 0.61);
+          }
+          front(0, 0.656, 0.013, 0.61);
+          for (let row = 0; row < 5; row++)
+            front(0, 0.431 + row * 0.11, 0.233, 0.009);
+          for (let n = 0; n < 5; n++) {
+            const angle = (n * Math.PI) / 4;
+            const u = 0.098 * Math.cos(angle),
+              v = 0.956 + 0.1 * Math.sin(angle);
+            const arc = mesh(
+              new T.TorusGeometry(0.045, 0.012, 4, 7, Math.PI),
+              trim,
+              X + Math.sin(a) * 0.058 + u * Math.cos(a),
+              y + v,
+              Z + Math.cos(a) * 0.058 - u * Math.sin(a),
+            );
+            arc.rotation.order = "YXZ";
+            arc.rotation.y = a;
+            arc.rotation.z = angle - Math.PI / 2;
+          }
+          front(0, 1.148, 0.213, 0.027);
+          front(0, 0.341, 0.284, 0.044);
         }
         for (const h of [0.25, 1.23, 1.41])
           cyl(x, y + h, z, 0.57, 0.55, 0.064, trim, 8);
@@ -300,7 +311,11 @@ export function landmark(index, group, scene, bloom, flag) {
           0,
           (i + j) % 3 === 0,
         );
-      cyl(i * 0.72, 2.25, 1.964, 0.137, 0.178, 4.25, trim, 12);
+      cyl(i * 0.72, 2.25, 1.964, 0.137, 0.178, 4.25, trim, 16);
+      for (const y of [0.52, 3.98, 4.1])
+        cyl(i * 0.72, y, 1.964, 0.213, 0.217, 0.088, mint, 16);
+      for (const y of [1.44, 2.76])
+        box(i * 0.72, y, 1.776, 0.713, 0.105, 0.112, trim);
     }
     for (const y of [0.31, 4.29, 4.64]) box(0, y, 0, 14.54, 0.21, 4.38, trim);
     for (const i of [-1, 0, 1]) {
@@ -324,6 +339,11 @@ export function landmark(index, group, scene, bloom, flag) {
       box(0, 0.07 * i, 3.2 - i * 0.16, 6.6, 0.12, 0.36, mint);
     for (let i = -5; i <= 5; i++)
       cyl(i * 0.532, 2.597, 2.78, 0.14, 0.164, 3.987, trim, 16);
+    for (let i = -5; i <= 5; i++)
+      for (const y of [0.712, 4.257])
+        box(i * 0.532, y, 2.78, 0.387, 0.196, 0.385, mint, 0.018);
+    for (let j = -14; j <= 14; j++)
+      box(j * 0.218, 5.008, 3, 0.104, 0.157, 0.173, trim);
     box(0, 4.66, 2.42, 6.42, 0.544, 1.47, mint);
     sign(
       scene,

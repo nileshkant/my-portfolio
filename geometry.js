@@ -3,8 +3,8 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 
 export const road = (a, r = 10) => [r * Math.sin(a), r * Math.cos(a)];
-export const stops = [0, -0.73, -1.57, -2.34, 0.79, 1.57, 2.34, 0.305, Math.PI];
-export const spots = stops.map((a) => road(a, 12.1));
+export const stops = [0, -0.73, -1.57, -2.34, 0.99, 1.62, 2.34, 0.5, Math.PI];
+export const spots = stops.map((a) => road(a, 12.84));
 export const water = -0.55;
 export const colors = {
   ink: 0x1c2431,
@@ -87,12 +87,35 @@ export function batch(group, wind) {
     if (wind && !index)
       mat.onBeforeCompile = (s) => {
         s.uniforms.uTime = wind;
+        s.fragmentShader =
+          "varying vec3 surfacePoint;\n" +
+          s.fragmentShader.replace(
+            "#include <color_fragment>",
+            `
+ #include <color_fragment>
+ float grain=fract(52.982*fract(dot(floor(surfacePoint.xy*145.+surfacePoint.z*103.),vec2(.06711,.00583))));
+ diffuseColor.rgb*=.909+.17*grain;
+ float radius=length(surfacePoint.xz);
+ bool paving=surfacePoint.y<.032&&radius>11.86;
+ bool stone=surfacePoint.y>.24&&radius<7.15&&diffuseColor.r>diffuseColor.g*1.18;
+ if(paving||stone){
+ vec2 tiles=paving?surfacePoint.xz*vec2(1.25,2.5):vec2(surfacePoint.x+surfacePoint.z,surfacePoint.y)*vec2(1.65,3.7);
+ tiles.x+=mod(floor(tiles.y),2.)*.5;
+ vec2 edge=min(fract(tiles),1.-fract(tiles));
+ vec2 fw=max(fwidth(tiles),vec2(.001));
+ float seam=1.-smoothstep(0.,1.,min(edge.x/fw.x,edge.y/fw.y));
+ diffuseColor.rgb*=1.-seam*(paving?.29:.16);
+ diffuseColor.rgb*=.94+.09*fract(dot(floor(tiles),vec2(.733,.237)));
+ }
+ `,
+          );
+        s.vertexShader = "varying vec3 surfacePoint;\n" + s.vertexShader;
         s.vertexShader =
           "uniform float uTime;attribute float bend;\n" +
           s.vertexShader.replace(
             "#include <begin_vertex>",
             `
- vec3 transformed=position;
+ surfacePoint=position;vec3 transformed=position;
  float gust=sin(uTime*1.55+position.x*.65+position.z*.42)+.42*sin(uTime*3.1+position.z*.9);
  transformed.x+=max(bend,0.)*(.48+.44*gust);
  transformed.z+=max(bend,0.)*.22*gust+min(bend,0.)*sin(6.*uTime+position.x*6.);

@@ -212,6 +212,7 @@ $("#glowhall").addEventListener("toggle", (event) => {
 });
 function restore() {
   trailer.pause();
+  $("#models")?.remove();
   if (current) {
     article.insertBefore(
       current,
@@ -311,18 +312,36 @@ function show(title) {
   }
   dialog.scrollTop = 0;
 }
-function visit(i) {
+function visit(i, project) {
   restore();
   light(i);
-  game?.alignStop(i);
+  game?.alignStop(i, project);
   current = sections[i];
   panel.append(current);
+  if (i === 4) {
+    const models = document.createElement("button");
+    models.id = "models";
+    models.textContent = "Browse project buildings →";
+    models.onclick = async () => {
+      close();
+      await start();
+      game?.alignStop(4, project, true);
+    };
+    current.querySelector("h2").after(models);
+  }
+  if (i === 4 && project !== undefined) {
+    current
+      .querySelectorAll("details")
+      .forEach((d, j) => (d.open = j === project));
+  }
   const next = document.createElement("button");
   next.id = "readNext";
   next.textContent = labels[(i + 1) % labels.length] + "  →";
   next.onclick = () => visit((i + 1) % labels.length);
   panel.append(next);
   show(names[i] + " · " + labels[i]);
+  if (i === 4 && project !== undefined)
+    current.querySelector("details[open]").scrollIntoView({ block: "start" });
 }
 function map() {
   restore();

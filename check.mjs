@@ -153,6 +153,25 @@ try {
     await p.click("#close");
     assert(await p.locator("#trailer").evaluate((video) => video.paused));
   }
+  // The four project models have separate pick targets and reader entries.
+  await p.click("#browse");
+  for (const [j, title] of [
+    "CreativeShelf",
+    "Glowhall",
+    "City Lights",
+    "Open-source starters",
+  ].entries()) {
+    await p
+      .locator("#stations button")
+      .nth(4 + j)
+      .click();
+    await p.waitForSelector('#streetNav[data-focused="' + (4 + j) + '"]');
+    await p.mouse.click(720, 461);
+    await p.waitForSelector("#reader[open] #projects details[open]");
+    assert.equal(await p.textContent("#projects details[open] summary"), title);
+    await p.keyboard.press("Escape");
+  }
+  await p.click("#leaveStreet");
   await p.reload();
   assert.match(await p.textContent("#count"), /8 \/ 8/);
   await p.click("#start");

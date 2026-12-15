@@ -1,3 +1,4 @@
+import { avenue, projects } from "./projects.js";
 import { captureFronts, storefronts } from "./storefront.js";
 import { assembleCity } from "./scenery.js";
 import { advance, hitsCab, barriers } from "./collisions.js";
@@ -242,7 +243,7 @@ export async function cityWorld({
   function updateNightIcon() {
     const dark = forcedNight ?? full(),
       b = $("#night");
-    b.ariaLabel = b.title = dark ? "Switch to sunset" : "Switch to night";
+    b.ariaLabel = b.title = dark ? "Switch to daylight" : "Switch to night";
     b.setAttribute("aria-pressed", String(dark));
   }
   updateNightIcon();
@@ -291,6 +292,15 @@ export async function cityWorld({
     lastEdge = null;
   const shopEye = new T.Vector3(),
     shopLook = new T.Vector3();
+  const address = (stop, project) =>
+    avenue.findIndex(
+      (a) =>
+        a.stop === stop && (project === undefined || a.project === project),
+    );
+  const titleFor = (front) => projects[front.project] ?? labels[front.stop];
+  function openBuilding(front) {
+    visit(front.stop, front.project);
+  }
   function browse(on, index = selected) {
     if (!browsing && on) scrollAt = index;
     if (on && (state !== "walk" || flight)) return;
@@ -305,21 +315,22 @@ export async function cityWorld({
       canvas.style.cursor = "";
       return;
     }
-    selected = clamp(index, 0, names.length - 1);
-    shopLabel.textContent = labels[selected] + "  ↗";
+    selected = clamp(index, 0, avenue.length - 1);
+    shopLabel.textContent = titleFor(avenue[selected]) + "  ↗";
     strip.querySelectorAll(".station").forEach((el, i) => {
       el.setAttribute("aria-pressed", String(i === selected));
-      el.classList.toggle("visited", !!lit(i));
+      el.classList.toggle("visited", !!lit(avenue[i].stop));
     });
     $("#streetPrev").disabled = selected === 0;
-    $("#streetNext").disabled = selected === names.length - 1;
+    $("#streetNext").disabled = selected === avenue.length - 1;
   }
-  $("#browse").onclick = () => browse(true, Math.max(near, 0));
+  $("#browse").onclick = () => browse(true, address(Math.max(near, 0)));
   $("#leaveStreet").onclick = () => browse(false);
   $("#streetPrev").onclick = () => browse(true, selected - 1);
   $("#streetNext").onclick = () => browse(true, selected + 1);
-  shopLabel.onclick = () => visit(selected);
-  labels.forEach((title, i) => {
+  shopLabel.onclick = () => openBuilding(avenue[selected]);
+  avenue.forEach((building, i) => {
+    const title = titleFor(building);
     const b = document.createElement("button");
     b.className = "station";
     b.title = b.ariaLabel = title;
@@ -357,10 +368,15 @@ export async function cityWorld({
       ? selected
       : T.MathUtils.damp(scrollAt, selected, 7.4, dt);
     if (!blend) return;
-    const x = (scrollAt - 4) * 3.76;
+    const x = lerp(
+      avenue[0].x,
+      avenue.at(-1).x,
+      scrollAt / (avenue.length - 1),
+    );
     const u = blend * blend * (3 - 2 * blend);
-    const distance = cam.aspect < 0.85 ? 9.7 : 9.45;
-    shopEye.set(x + 1.65 + look.x * 0.52, 5.2 + look.y * 0.4, -15 + distance);
+    const distance =
+      cam.aspect < 0.85 ? Math.max(10, 5.24 / cam.aspect) : 10.35;
+    shopEye.set(x + 2.48 + look.x * 0.74, 6.2 + look.y * 0.62, -15 + distance);
     shopLook.set(x, 2.89, -15);
     cam.position.lerp(shopEye, u);
     cam.position.y += Math.sin(u * Math.PI) * 15;
@@ -396,7 +412,7 @@ export async function cityWorld({
         ? hovered ||
           (browsing &&
             blend > 0.85 &&
-            shops.fronts.find((b) => b.main && b.stop === selected))
+            shops.fronts.find((b) => b.main && b.x === avenue[selected].x))
         : null;
     if (lastEdge !== item) edgeWidth = 0;
     lastEdge = item;
@@ -411,8 +427,7 @@ export async function cityWorld({
     tip.hidden = !hovered || !item;
     if (!tip.hidden) {
       tip.textContent =
-        (hovered.landmark ? chapters[city].place : labels[hovered.stop]) +
-        "  ↗";
+        (hovered.landmark ? chapters[city].place : titleFor(hovered)) + "  ↗";
       tip.style.left =
         clamp((pointer.x + 0.5) * innerWidth, 85, innerWidth - 85) + "px";
       tip.style.top =
@@ -571,7 +586,7 @@ export async function cityWorld({
       if (e.code === "Escape") browse(false);
       else if (["ArrowLeft", "ArrowRight"].includes(e.code))
         browse(true, selected + (e.code === "ArrowRight" ? 1 : -1));
-      else if (e.code === "KeyE") visit(selected);
+      else if (e.code === "KeyE") openBuilding(avenue[selected]);
       return;
     }
     if (e.code === "KeyT") return hail();
@@ -620,9 +635,9 @@ export async function cityWorld({
     const front = pickFront();
     if (front) {
       if (front.landmark) return chapter(chapters[city]);
-      if (browsing) browse(true, front.stop);
+
       hovered = null;
-      visit(front.stop);
+      openBuilding(front);
       return;
     }
     if (browsing) return;
@@ -918,17 +933,17 @@ export async function cityWorld({
     if ($("#night").getAttribute("aria-pressed") !== String(night))
       updateNightIcon();
     phase = lerp(phase, Number(night), 1 - Math.exp(-dt * 2.8));
-    sky.intensity = lerp(1.22, 0.39, phase);
-    sun.intensity = lerp(1.93, 0.86, phase);
-    rim.intensity = lerp(3.16, 1.21, phase);
-    sky.color.set(0xffeee6).lerp(new T.Color(0x778dde), phase);
-    sun.color.set(0xffc38b).lerp(new T.Color(0x94b9ff), phase);
+    sky.intensity = lerp(1.86, 0.39, phase);
+    sun.intensity = lerp(2.28, 0.86, phase);
+    rim.intensity = lerp(1.15, 1.21, phase);
+    sky.color.set(0xf3fcff).lerp(new T.Color(0x778dde), phase);
+    sun.color.set(0xfff4dd).lerp(new T.Color(0x94b9ff), phase);
     rim.position.set(-11.2, lerp(1.5, 2.87, phase), -28);
-    rim.color.set(0xffab5e).lerp(new T.Color(0xa6caff), phase);
+    rim.color.set(0xffebb8).lerp(new T.Color(0xa6caff), phase);
     sun.position.set(13, 20, 15);
     scene.fog.near = lerp(Math.max(53, cam.aspect < 0.94 ? 66 : 53), 17, mix);
     scene.fog.far = lerp(116, 78, mix);
-    scene.fog.color.set(0x836586).lerp(new T.Color(0x172641), phase);
+    scene.fog.color.set(0x9edaf0).lerp(new T.Color(0x172641), phase);
     animate(t, lit, phase, dt, player.visible ? p : null);
     explorer.animate(t, dt, speed);
     camera(dt, mix);
@@ -969,8 +984,8 @@ export async function cityWorld({
     enter,
     fly,
     browse,
-    alignStop(i) {
-      if (browsing) browse(true, i);
+    alignStop(i, project, force = false) {
+      if (browsing || force) browse(true, address(i, project));
     },
   };
 }

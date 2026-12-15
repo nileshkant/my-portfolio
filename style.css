@@ -1680,3 +1680,11 @@ body:not(.playing) #count {
     height: 38px;
   }
 }
+
+#stations .station {
+  width: min(30px, 7.5vw);
+}
+#streetBar #shopLabel {
+  width: min(252px, 61vw);
+  font-size: clamp(20px, 5.3vw, 26px);
+}

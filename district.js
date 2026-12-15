@@ -1,3 +1,4 @@
+import { avenue, projectHouse } from "./projects.js";
 import { sedan } from "./travelers.js";
 import { street } from "./street.js";
 import * as T from "three";
@@ -88,11 +89,11 @@ export function district(index, scene, random, bounds, assemble = batch) {
         z + (j ? 0.008 : -0.008),
       ).flex = [1, x];
   }
-  const plaza = [0x997759, 0xb07952, 0xc08568, 0x888479][index];
+  const plaza = [0xd9bc92, 0xe4aa70, 0xf2a46c, 0xb4c9b1][index];
   box(0, -0.61, -15, 126, 1.17, 60, plaza);
   cyl(0, 0.001, 0, 11.87, 11.87, 0.054, 0x343540, 144);
   cyl(0, 0.035, 0, 8.39, 8.39, 0.071, plaza, 144);
-  cyl(0, 0.08, 0, 7.64, 7.64, 0.087, index === 2 ? 0xe2a975 : 0x697e45, 112);
+  cyl(0, 0.08, 0, 7.64, 7.64, 0.087, index === 2 ? 0xe2a975 : 0x71bb55, 112);
   for (const r of [8.39, 11.87]) {
     mesh(
       new T.TorusGeometry(r, 0.064, 6, 160),
@@ -176,7 +177,7 @@ export function district(index, scene, random, bounds, assemble = batch) {
     if (j % 4 === 0) lamp(x, 14.69, -1, 2.27);
   }
   spots.forEach(([x, z], i) =>
-    lamp(x * 1.069 + (i === 0 ? 2.04 : i === 8 ? 1.86 : 0), z * 1.069, i),
+    lamp(x * 1.069 + (i === 0 ? 2.04 : 0), z * 1.069, i),
   );
   for (let j = 0; j < 16; j++) {
     const a = ((j + 0.5) * tau) / 16,
@@ -223,7 +224,7 @@ export function district(index, scene, random, bounds, assemble = batch) {
     const clr =
       index === 3 && random() > 0.54
         ? [0x963534, 0xe25232, 0xfc7d36]
-        : [0x194437, 0x316342, 0x587f44];
+        : [0x087e59, 0x38a950, 0x86cb46];
     cyl(x, h * 0.29, z, 0.08, 0.143, h * 0.6, 0x563832);
     for (let i = 0; i < 10; i++) {
       const a = i * 2.4,
@@ -273,20 +274,94 @@ export function district(index, scene, random, bounds, assemble = batch) {
     "POST OFFICE",
   ];
   const awnings = [
-    0x2b6f68, 0xa54532, 0x334868, 0x30434d, 0x964329, 0x467443, 0x674769,
-    0xb27936, 0x922e23,
+    0x058c82, 0xdf351e, 0x1a59bf, 0x03618d, 0x964329, 0x038851, 0x7722b6,
+    0xde7905, 0xcd1b34,
   ];
   function shop(x, z, stop, main = false) {
     const first = land.children.length;
     const wall =
         index === 2
           ? pick([0xcf6946, 0xee9768, 0xe68867])
-          : pick([0xe2ab6c, 0xc57555, 0x669395, 0xa59578]),
+          : [
+              0xffcd57, 0xff9e42, 0x8cd8fe, 0x53baca, 0xea8950, 0x9bdd54,
+              0xff9dbf, 0xffcb53, 0xff7455,
+            ][stop],
       height =
         [5.3, 3.65, 5.1, 5.38, 4.94, 3.6, 4.86, 5.28, 3.7][stop] +
         random() * 0.16;
     const w = 3.4;
     const trim = awnings[stop];
+    if (stop === 5) {
+      // Glasshouse roof with repeating iron ribs and a planted interior.
+      for (const side of [-1, 1]) {
+        box(
+          x + side * 0.79,
+          height + 0.93,
+          z,
+          1.89,
+          0.09,
+          3.18,
+          0x65daca,
+        ).rotation.z = -side * 0.54;
+        for (let j = -3; j <= 3; j++)
+          pole(
+            [x, height + 1.48, z + j * 0.514],
+            [x + side * 1.65, height + 0.49, z + j * 0.514],
+            0.047,
+            0x14645b,
+          );
+      }
+      for (const d of [-1, 1]) {
+        cyl(x + d * 1.63, 0.32, z + 2.05, 0.305, 0.224, 0.58, 0xd96427, 12);
+        for (let k = 0; k < 7; k++)
+          oval(
+            x + d * 1.63 + 0.17 * Math.sin(k * 2),
+            0.89 + 0.075 * k,
+            z + 2.05 + 0.14 * Math.cos(k * 2),
+            0.137,
+            0.357,
+            0.16,
+            k % 2 ? 0x38bc64 : 0x137b46,
+            1,
+          ).rotation.z = Math.sin(k) * 0.65;
+      }
+    }
+    if (stop === 3) {
+      for (let k = -4; k <= 4; k++) {
+        const h = 0.38 + 0.143 * (k + 4) + 0.25 * Math.cos(k * 2.17);
+        box(
+          x + k * 0.329,
+          height + 0.2 + h * 0.5,
+          z,
+          0.233,
+          h,
+          0.31,
+          k % 3 === 0 ? 0xff4345 : 0x05df9b,
+        );
+      }
+    }
+    if (stop === 1) {
+      cyl(x, height + 0.87, z, 0.72, 0.485, 1.12, ivory, 32);
+      cyl(x, height + 1.431, z, 0.656, 0.656, 0.015, 0x914024, 32);
+      mesh(
+        new T.TorusGeometry(0.36, 0.094, 9, 28),
+        ivory,
+        x + 0.698,
+        height + 0.94,
+        z,
+      );
+    }
+    if (stop === 6) {
+      for (const d of [-1, 1])
+        for (const r of [0.55, 0.86, 1.17])
+          mesh(
+            new T.TorusGeometry(r, 0.037, 5, 24, 1.37),
+            0xfadd71,
+            x,
+            height + 1.02,
+            z + 0.22,
+          ).rotation.z = d === 1 ? -0.685 : Math.PI - 0.685;
+    }
     // The roofline and signs stay legible from the opposite pavement.
     if (stop === 0 || stop === 7) {
       cyl(x, height + 0.48, z, 0.96, 0.96, 0.69, wall, 32);
@@ -311,7 +386,7 @@ export function district(index, scene, random, bounds, assemble = batch) {
           ivory,
         );
       oval(x, height + 1.75, z, 0.068, 0.068, 0.068, red, 1, true);
-    } else if (stop === 5 || stop === 1 || stop === 4) {
+    } else if (stop === 5 || stop === 1) {
       for (let j = -2; j <= 2; j++) {
         cyl(x + j * 0.56, height + 0.4, z + 1.13, 0.19, 0.135, 0.33, 0xb55f37);
         oval(
@@ -356,7 +431,7 @@ export function district(index, scene, random, bounds, assemble = batch) {
         box(u + 0.49, 1.02, z + 1.749, 0.033, 0.25, 0.052, brass);
       } else {
         box(u, 0.62, z + 1.782, 1.12, 0.068, 0.284, wood);
-        if (stop === 4 || stop === 3 || stop === 6) {
+        if (stop === 3 || stop === 6) {
           box(u, 1.1, z + 1.74, 0.89, 0.56, 0.073, ink);
           box(u, 1.1, z + 1.789, 0.812, 0.485, 0.03, 0x193953);
           box(u, 0.744, z + 1.74, 0.074, 0.182, 0.084, ink);
@@ -485,18 +560,57 @@ export function district(index, scene, random, bounds, assemble = batch) {
     for (let i = first; i < land.children.length; i++)
       land.children[i].front = front;
   }
-  for (let j = 0; j < 11; j++)
-    shop((j - 5) * 3.76, -16, (j + 8) % 9, j >= 1 && j <= 9);
+  const projectTicks = [];
+  for (const { x, stop, project } of avenue) {
+    if (project !== undefined)
+      projectTicks.push(projectHouse(land, scene, x, -16, project));
+    else shop(x, -16, stop, true);
+  }
   for (const s of [-1, 1])
     for (let j = 0; j < 3; j++)
-      shop((15 + j * 3.76) * s, 4.4, (s < 0 ? 1 : 4) + j);
+      shop((15 + j * 3.76) * s, 4.4, (s < 0 ? 1 : 5) + j);
+  // Layered street trees soften the skyline without hiding interactive facades.
+  for (let i = -7; i <= 7; i++) {
+    const x = i * 5.32;
+    tree(x, -22.4, 3.8 + random() * 2.5);
+    const h = 2.5 + random() * 3;
+    box(
+      x,
+      h / 2,
+      -26,
+      5.24,
+      h,
+      3.65,
+      [0x51a3ab, 0x8e83bf, 0x568cd4, 0xe48b63][(i + 7) % 4],
+    );
+    box(x, h, -26, 5.3, 0.18, 3.73, ivory);
+    for (let j = -2; j <= 2; j++)
+      box(x + j * 0.97, h - 0.96, -24.15, 0.58, 0.91, 0.08, 0x2e6684);
+    if (Math.abs(i) > 1) {
+      cyl(x, 0.28, -14.73, 0.42, 0.34, 0.61, 0xca5534, 12);
+      cyl(x, 0.83, -14.73, 0.066, 0.097, 0.7, wood);
+      for (let k = 0; k < 4; k++) {
+        const leaf = oval(
+          x + Math.sin(k * 2.1) * 0.22,
+          1.23 + k * 0.275,
+          -14.73 + Math.cos(k * 2.1) * 0.18,
+          0.43,
+          0.534,
+          0.42,
+          k % 2 ? 0x68c547 : 0x06965a,
+          2,
+        );
+        leaf.flex = [2, 0.55];
+      }
+    }
+  }
   // The skyline is kept low around the landmark.
   for (let i = 0; i < 96; i++) {
     const a = i * 2.4,
       r = 24 + random() * 19,
       x = Math.sin(a) * r,
       z = Math.cos(a) * r;
-    if (z > 10) continue;
+    if (z > 10 || (z > -23 && z < -1 && Math.abs(x) < 38)) continue;
     const h =
         (x < -10 && x > -26 && z < -10 ? 0.46 : 1) *
         (3.4 + random() ** 2 * (index === 3 ? 20 : 13)) *
@@ -510,7 +624,7 @@ export function district(index, scene, random, bounds, assemble = batch) {
       w,
       h,
       3.4,
-      pick([0x343954, 0x5a5061, 0x765460, 0x375069, 0x46516a]),
+      pick([0x4b8ab9, 0x5c87a1, 0xcf8788, 0x31879a, 0x5869a4]),
     );
     box(x + 0.4, h + 0.34, z, 1.21, 0.86, 1.42, 0x3d4151);
     for (let j = 0; j < Math.floor(h / 0.75); j++)
@@ -613,6 +727,37 @@ export function district(index, scene, random, bounds, assemble = batch) {
     g.scale.setScalar(0.76);
     vehicles.push({ g, a: (i * Math.PI) / 2 + 0.54 });
   }
+  // A single fine ink pass across facade creases keeps adjacent bright
+  // materials readable. Reuse edge templates for repeated shapes.
+  const lines = [],
+    edges = new Map(),
+    vertex = new T.Vector3();
+  for (const o of land.children) {
+    if (!o.front || o.front.landmark || o.flex) continue;
+    if (!edges.has(o.geometry))
+      edges.set(
+        o.geometry,
+        new T.EdgesGeometry(o.geometry, 38).attributes.position,
+      );
+    const pos = edges.get(o.geometry);
+    o.updateMatrix();
+    for (let i = 0; i < pos.count; i++) {
+      vertex.fromBufferAttribute(pos, i).applyMatrix4(o.matrix);
+      lines.push(vertex.x, vertex.y, vertex.z);
+    }
+  }
+  const outline = new T.BufferGeometry();
+  outline.setAttribute("position", new T.Float32BufferAttribute(lines, 3));
+  const strokes = new T.LineSegments(
+    outline,
+    new T.LineBasicMaterial({
+      color: 0x102040,
+      transparent: true,
+      opacity: 0.54,
+      depthWrite: false,
+    }),
+  );
+  scene.add(strokes);
   const bustle = street(index, scene, land, random, bounds);
   assemble(land, time);
   delete land.templates;
@@ -629,9 +774,10 @@ export function district(index, scene, random, bounds, assemble = batch) {
   return (t, lit, night, dt, player) => {
     for (const l of lights) l.intensity = 13 + night * 42;
     for (const [ring, power] of pools)
-      ring.material.opacity = power * (0.45 + night);
+      ring.material.opacity = power * (0.15 + night);
 
     time.value = t;
+    for (const tick of projectTicks) tick(t);
     bustle(t, dt, player);
     if (train) train.position.x = ((t * 4.2 + 8) % 78) - 46;
     for (const v of vehicles) {
@@ -650,7 +796,7 @@ export function district(index, scene, random, bounds, assemble = batch) {
       v.g.rotation.y = v.a + pi / 2;
     }
     for (const [sprite, alpha] of bulbs)
-      sprite.material.opacity = alpha * (0.99 + night * 0.27);
+      sprite.material.opacity = alpha * (0.25 + night * 1.01);
     lamps.forEach(([glow, i]) => glow.scale.setScalar(lit(i) ? 3.56 : 2.6));
   };
 }

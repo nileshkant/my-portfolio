@@ -30,6 +30,10 @@ export function walker(scene) {
       i % 2 ? hair : 0x291f27,
     );
   }
+  // Anchor carried objects by their top edge between the palm and fingers.
+  const grip = new T.Group();
+  grip.position.set(0.106, -0.533, -0.053);
+  grip.rotation.y = -0.43;
   for (const s of [-1, 1]) {
     torso.oval(0.052 * s, 1.545, -0.15, 0.012, 0.012, 0.008, ink);
     torso.oval(0.13 * s, 1.52, 0, 0.021, 0.032, 0.023, skin);
@@ -58,20 +62,44 @@ export function walker(scene) {
     arms.push(arm);
     arm.position.set(s * 0.21, 1.292, 0);
     const hand = tools(arm);
-    hand.cyl(
-      0.025 * s,
-      -0.371,
-      -0.024,
-      0.058,
-      0.045,
-      0.237,
-      skin,
-      16,
-    ).rotation.x = 0.18;
-    hand.oval(0.026 * s, -0.51, -0.052, 0.053, 0.076, 0.057, skin, 2);
-    hand.cyl(0.025 * s, -0.431, -0.035, 0.05, 0.051, 0.036, ink, 16);
+    if (s === 1) {
+      hand.pole([0.025, -0.252, 0], [0.099, -0.49, -0.048], 0.049, skin, 16);
+      hand.oval(0.1, -0.504, -0.052, 0.047, 0.053, 0.061, skin, 2);
+      hand.cyl(0.079, -0.423, -0.034, 0.053, 0.052, 0.034, ink, 16).rotation.z =
+        0.306;
+      hand.oval(0.067, -0.545, -0.082, 0.019, 0.046, 0.022, skin, 2);
+      for (let finger = 0; finger < 4; finger++) {
+        const z = (finger - 1.5) * 0.023;
+        hand.oval(
+          0.133 - z * 0.34,
+          -0.542,
+          -0.043 + z,
+          0.014,
+          0.039 - 0.004 * Math.abs(finger - 1),
+          0.014,
+          skin,
+          2,
+        );
+      }
+    } else {
+      hand.cyl(
+        -0.025,
+        -0.371,
+        -0.024,
+        0.058,
+        0.045,
+        0.237,
+        skin,
+        16,
+      ).rotation.x = 0.18;
+      hand.oval(-0.026, -0.51, -0.052, 0.053, 0.076, 0.057, skin, 2);
+      hand.cyl(-0.025, -0.431, -0.035, 0.05, 0.051, 0.036, ink, 16);
+    }
     batch(arm);
+    if (s === 1) arm.add(grip);
   }
+  // Bridge the moving hip pivots to the waist throughout the stride.
+  torso.oval(0, 0.806, 0, 0.197, 0.137, 0.135, denim, 3);
   batch(spine);
   const outfits = [0x1c3548, 0xf2e9cd, 0x964930, 0x35535b].map((fabric, i) => {
     const clothing = new T.Group();
@@ -123,9 +151,8 @@ export function walker(scene) {
       return sleeve;
     });
     const object = new T.Group();
-    arms[1].add(object);
-    object.position.set(0.119, -0.6, 0.039);
-    object.rotation.y = -0.58;
+    grip.add(object);
+    object.position.y = -[0.281, 0.311, 0.261, 0.319][i] / 2;
     const { box, cyl } = tools(object);
     if (i === 0) {
       box(0, 0, 0, 0.035, 0.281, 0.392, 0x222832, 0.016);
@@ -216,10 +243,10 @@ export function walker(scene) {
         leg.rotation.x = (i ? 1 : -1) * swing * 0.54;
         const recovery = Math.max(0, (i ? 1 : -1) * Math.cos(gait));
         knees[i].rotation.x = -pace * recovery * (speed > 3 ? 0.98 : 0.62);
-        leg.position.y = 0.818 - 0.085 * swing * swing;
+        leg.position.y = 0.818 - 0.048 * swing * swing;
         arms[i].rotation.x = (i ? -0.18 : 0.42) * swing + 0.066;
       });
-      spine.position.y = 0.005 * Math.sin(t * 2.6) + 0.034 * Math.abs(swing);
+      spine.position.y = 0.005 * Math.sin(t * 2.6) + 0.018 * Math.abs(swing);
       spine.rotation.y = swing * 0.086;
     },
   };

@@ -12,8 +12,8 @@
 }
 :root {
   color-scheme: dark;
-  --cream: #fff6df;
-  --gold: #ffda94;
+  --cream: #f7f4ed;
+  --gold: #edcc97;
   --pad: 5.3vw;
   --pink: var(--gold);
 }
@@ -1370,8 +1370,8 @@ body:not(.playing) #count {
 
 /* Travel guide and shared page structure. */
 #reader {
-  --ink: #152440;
-  --paper: #fff9e9;
+  --ink: var(--cream);
+  --paper: #0b1828;
   --margin: clamp(18px, 5vw, 100px);
   margin: 0;
   inset: 0;
@@ -1384,7 +1384,7 @@ body:not(.playing) #count {
   border-radius: 0;
   color: #fdf3dc;
   background:
-    radial-gradient(ellipse at 20% 50%, #196071, transparent 62%), var(--ink);
+    radial-gradient(ellipse at 20% 50%, #18334a, transparent 62%), var(--paper);
   overflow-y: auto;
   scroll-padding-top: 96px;
 }
@@ -1528,7 +1528,7 @@ body:not(.playing) #count {
 }
 #panel h1,
 #panel h2 {
-  font: 700 clamp(42px, 4vw, 70px)/1.06 "DM Sans";
+  font: 400 clamp(42px, 4vw, 70px)/1.06 "Instrument Serif";
   letter-spacing: -0.025em;
   margin: 0 0 26px;
 }
@@ -1543,9 +1543,7 @@ body:not(.playing) #count {
 #places b {
   color: var(--gold);
 }
-#reader #places b {
-  color: #166860;
-}
+
 #places {
   gap: 8px;
 }
@@ -1559,7 +1557,7 @@ body:not(.playing) #count {
   font: 400 12px "DM Sans";
   letter-spacing: 0;
   text-transform: none;
-  color: #415168;
+  color: #bbc7d6;
 }
 @media (prefers-reduced-motion: no-preference) {
   #reader {
@@ -1700,13 +1698,11 @@ body:not(.playing) #count {
   backdrop-filter: none;
 }
 #reader:not(.atlas) {
-  --gold: #14675f;
-  --cream: var(--ink);
   --gutter: clamp(28px, 4vw, 84px);
   padding: 0;
   color: var(--ink);
   background: none;
-  color-scheme: light;
+  color-scheme: dark;
   scroll-padding-top: 90px;
 }
 #reader:not(.atlas) #spread {
@@ -1719,36 +1715,21 @@ body:not(.playing) #count {
   left: 46%;
   padding: 14px var(--gutter);
   background: var(--paper);
-  border-bottom: 2px solid var(--ink);
+  border-bottom: 1px solid #ffffff18;
   backdrop-filter: none;
-  border-left: 3px solid var(--ink);
 }
 #reader:not(.atlas) .top:before {
   display: none;
 }
 #reader:not(.atlas) .top:after {
-  background: var(--accent);
-  height: 6px;
-  bottom: -7px;
-  border-bottom: 2px solid var(--ink);
+  background: var(--gold);
+  height: 1px;
+  bottom: -1px;
 }
 #reader:not(.atlas) #place {
-  letter-spacing: 0.12em;
-  color: var(--ink);
-  font-weight: 700;
-}
-#reader:not(.atlas) #place:before {
-  content: "✦";
-  background: var(--accent);
-  border: 2px solid;
-  border-radius: 50%;
-  display: inline-grid;
-  place-content: center;
-  width: 26px;
-  height: 26px;
-  font-size: 17px;
-  margin-right: 12px;
-  vertical-align: middle;
+  letter-spacing: 0.16em;
+  color: var(--gold);
+  font-weight: 500;
 }
 #reader:not(.atlas) #locator {
   position: fixed;
@@ -1767,27 +1748,29 @@ body:not(.playing) #count {
 #reader:not(.atlas) #locator:active {
   cursor: grabbing;
 }
-#reader.atlas :is(#places button, #close, #quick, .mapInfo button),
-#reader:not(.atlas) :is(button, .button),
+#reader #places button {
+  background: #ffffff08;
+  border: 1px solid #ffffff1f;
+  border-radius: 12px;
+}
+#reader #places button:hover,
+#reader .mapInfo [aria-current="true"] {
+  border-color: var(--gold);
+  background: #ffffff14;
+}
+#reader #openAtlas,
 #streetSign {
-  font-weight: 700;
-  color: var(--ink);
-  background: var(--paper);
-  border: 2px solid var(--ink);
-  box-shadow: 0 3px 0 var(--ink);
-  backdrop-filter: none;
+  color: var(--cream);
+  background: #091627db;
+  backdrop-filter: blur(18px);
+  border: 1px solid #ffffff25;
+  box-shadow: 0 6px 32px #07122620;
 }
-#reader.atlas :is(#quick, .mapInfo .primary),
-#reader:not(.atlas) :is(.primary, #readNext, #playTrailer) {
-  background: var(--accent);
+#reader #openAtlas {
+  color: var(--cream);
 }
-#reader.atlas :is(#places button, #close, #quick, .mapInfo button):hover,
-#reader:not(.atlas) :is(button, .button):hover {
-  background: #b2eddf;
-}
-#reader:not(.atlas) :is(button, .button):active {
-  transform: translateY(2px);
-  box-shadow: none;
+#reader #openAtlas:hover {
+  background: #14283e;
 }
 #reader:not(.atlas) #openAtlas {
   align-self: start;
@@ -1818,7 +1801,7 @@ body:not(.playing) #count {
   width: 44px;
   border-radius: 50%;
   font-size: 21px;
-  background: var(--accent);
+  background: transparent;
   box-shadow: none;
 }
 #reader:not(.atlas) #panel {
@@ -1826,39 +1809,50 @@ body:not(.playing) #count {
   max-width: none;
   min-height: 100dvh;
   background: var(--paper);
-  padding: clamp(122px, 16vh, 200px) var(--gutter) 10vh;
-  border-left: 3px solid var(--ink);
+  padding: clamp(105px, 13vh, 148px) var(--gutter) 9vh;
+
   font-size: clamp(17px, 1.36vw, 22px);
 }
 #panel > section {
   max-width: 65ch;
 }
-#reader:not(.atlas) #panel :is(h1, h2, h3) {
-  color: var(--ink);
-  font: 700 clamp(44px, 4.9vw, 92px)/1.02 "DM Sans";
-  letter-spacing: -0.06em;
+#reader #panel :is(h1, h2) {
+  font: 400 clamp(48px, 5vw, 88px)/1.04 "Instrument Serif";
+  letter-spacing: -0.035em;
   text-wrap: balance;
+  color: var(--cream);
+  margin: 0 0 28px;
 }
-#reader:not(.atlas) #panel h1 {
-  margin: 12px 0 8px;
+#reader #panel h1 {
+  margin: 14px 0 10px;
+  font-size: clamp(62px, 6.7vw, 112px);
 }
-#reader:not(.atlas) #panel h1 + h2,
-#reader:not(.atlas) #panel h3 {
-  font-size: clamp(24px, 2.1vw, 38px);
-  letter-spacing: -0.045em;
-  line-height: 1.14;
-}
-#reader:not(.atlas) #panel h1 + h2 {
-  display: inline;
-  background: linear-gradient(transparent 68%, var(--accent) 68%);
-}
-#reader:not(.atlas) #panel p {
-  color: #34425a;
-}
-#reader:not(.atlas) #panel .connection {
+#reader #panel h1 + h2 {
+  font: 500 clamp(18px, 1.6vw, 26px)/1.3 "DM Sans";
+  letter-spacing: -0.025em;
   color: var(--gold);
-  font-weight: 700;
-  margin-bottom: 0.25em;
+}
+#reader #panel h3 {
+  font: 500 clamp(23px, 2vw, 32px)/1.25 "DM Sans";
+  letter-spacing: -0.035em;
+  color: var(--cream);
+}
+#reader #panel p {
+  color: #c6d0db;
+}
+#reader #panel strong {
+  color: var(--cream);
+  font-weight: 600;
+}
+#reader #panel .connection {
+  color: var(--gold);
+  font-size: 0.86em;
+  margin: 0.35em 0;
+}
+#reader #panel .entry small {
+  color: #aabacb;
+  font-size: 0.83em;
+  letter-spacing: 0;
 }
 #reader:not(.atlas) #panel .portrait {
   display: none;
@@ -1872,71 +1866,72 @@ body:not(.playing) #count {
 #panel .entry h3 {
   margin-top: 0;
 }
-#panel section {
-  counter-reset: item;
-}
 #panel .entry {
+  border-top: 1px solid #ffffff24;
+  padding: 1.65em 0 0.95em;
+}
+#panel .entry:last-of-type {
+  padding-bottom: 1em;
+}
+#reader #panel #work .entry {
+  border-left: 1px solid #ffffff20;
+  padding-left: 24px;
+  border-top: 0;
   position: relative;
-  counter-increment: item;
-  border-top: 2px dashed #15244047;
 }
-#panel .entry:before {
-  content: counter(item, decimal-leading-zero);
-  display: inline-block;
-  background: var(--accent);
-  border: 2px solid;
-  border-radius: 7px;
-  padding: 0 10px;
-  margin-bottom: 14px;
-  font-weight: 700;
-  transform: rotate(-5deg);
+#work .entry:before {
+  content: "";
+  position: absolute;
+  left: -4px;
+  top: calc(1.65em + 0.75em);
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #738399;
+  transition: background 0.35s;
 }
-#panel .entry small {
-  font-size: 0.84em;
-  letter-spacing: 0;
+#work .entry.here:before {
+  background: var(--gold);
+  box-shadow: 0 0 0 5px #edcc9719;
 }
 #models {
   margin-top: 16px;
 }
-#reader:not(.atlas) #panel .stats strong {
-  color: var(--ink);
-  font: 700 clamp(27px, 2.7vw, 50px)/1.1 "DM Sans";
-  letter-spacing: -0.04em;
-  margin-bottom: 8px;
+#reader #panel .stats strong {
+  font: 400 44px "Instrument Serif";
+  color: var(--gold);
 }
 #panel .stats div {
-  border: 2px solid var(--ink);
-  background: #fffef7;
-}
-#panel .stats div:nth-child(4n + 1),
-#panel .stats div:nth-child(4n) {
-  background: var(--accent);
+  border-top: 1px solid #ffffff26;
+  border-radius: 0;
+  background: none;
 }
 #panel #awards {
   margin-top: 28px;
 }
-#reader:not(.atlas) :is(input, textarea, select, option) {
-  background: #fffef7;
-  color: var(--ink);
-  border: 1.5px solid;
-}
 #reader:not(.atlas) #readNext {
   display: flex;
-  margin-top: 48px;
+  margin-top: 40px;
 }
-@media (prefers-reduced-motion: no-preference) {
-  #panel .seen:before {
-    animation: stamp 0.48s ease-out;
-  }
-  @keyframes stamp {
-    from {
-      transform: scale(1.6) rotate(12deg);
-      opacity: 0;
-    }
-    60% {
-      transform: scale(0.88) rotate(-9deg);
-    }
-  }
+#reader #sceneTitle {
+  font-weight: 500;
+  font-size: 14px;
+}
+#reader #streetSign button {
+  border: 0;
+  color: var(--gold);
+}
+#reader #streetSign button:hover {
+  background: #ffffff12;
+}
+#reader:not(.atlas) #locator {
+  background: linear-gradient(
+    180deg,
+    #08162544,
+    transparent 20%,
+    transparent 70%,
+    #08162577
+  );
 }
 @media (max-width: 800px) {
   #reader:not(.atlas) {
@@ -1954,7 +1949,7 @@ body:not(.playing) #count {
     left: 0;
     padding: 8px var(--gutter);
     border: 0;
-    border-block: 2px solid;
+    border-block: 1px solid #ffffff18;
   }
   #reader:not(.atlas) #panel {
     margin: calc(32dvh + 64px) 0 0;
@@ -1965,8 +1960,8 @@ body:not(.playing) #count {
     padding: 30px var(--gutter) 64px;
     border: none;
   }
-  #reader:not(.atlas) #panel h2 {
-    font-size: 38px;
+  #reader:not(.atlas) #panel h2:first-child {
+    font-size: 42px;
   }
   #reader:not(.atlas) #locator #openAtlas {
     font-size: 12px;
@@ -2003,48 +1998,41 @@ body:not(.playing) #count {
   position: relative;
   margin: 24px 0;
 }
-.routeSigns:before {
-  content: "";
-  position: absolute;
-  top: 23px;
-  width: 100%;
-  height: 3px;
-  background: repeating-linear-gradient(
-    90deg,
-    #248b81 0 6px,
-    transparent 6px 12px
-  );
+.routeSigns {
+  border-block: 1px solid #ffffff1f;
+  padding: 16px 0;
+  gap: 4px;
 }
-#reader:not(.atlas) .routeSigns button {
-  position: relative;
+#reader .routeSigns button {
   display: grid;
   justify-items: center;
-  gap: 4px;
+  gap: 5px;
   background: none;
   border: 0;
-  box-shadow: none;
+  color: #ccd6dd;
   font-size: clamp(12px, 1vw, 16px);
   padding: 0;
+  backdrop-filter: none;
 }
 .routeSigns svg {
-  background: var(--paper);
-  width: 56px;
-  height: 46px;
-  padding: 0 4px;
-  stroke-width: 2.3;
-  transition: transform 0.28s;
+  width: 36px;
+  height: 34px;
+  color: var(--gold);
 }
-.routeSigns button:hover svg {
-  transform: rotate(-7deg) scale(1.14);
+.routeSigns svg path {
+  fill: none;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .routeSigns:before {
-    animation: travel 1.4s linear infinite;
+#reader .routeSigns button:hover {
+  color: var(--gold);
+}
+@media (max-width: 800px) {
+  #reader #sceneTitle {
+    font-size: 12px;
+    min-width: 124px;
+    max-width: 58vw;
   }
-  @keyframes travel {
-    to {
-      background-position: 24px 0;
-    }
+  #streetSign {
+    width: max-content;
   }
 }
 body.reading #toast {
@@ -2055,5 +2043,42 @@ body.reading #toast {
   body.reading #toast {
     inset: 8vh 0 auto;
     max-width: 90vw;
+  }
+}
+.flying #world #ticket {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  top: 5vh;
+  left: 5vw;
+  text-shadow: none;
+  background: #071829cc;
+  backdrop-filter: blur(14px);
+  padding: 12px 24px 12px 10px;
+  border-radius: 16px;
+}
+#ticket svg {
+  width: 84px;
+  height: 84px;
+}
+#ticket strong {
+  font-size: clamp(30px, 3vw, 54px);
+}
+#ticket div {
+  margin-top: 8px;
+}
+@media (max-width: 600px) {
+  #ticket svg {
+    width: 62px;
+    height: 62px;
+  }
+}
+/* Give adjacent project headings distinct camera positions on tall screens. */
+@media (min-width: 801px) {
+  #panel #projects .entry {
+    min-height: 36dvh;
+  }
+  #panel #projects .entry:last-of-type {
+    min-height: 55dvh;
   }
 }

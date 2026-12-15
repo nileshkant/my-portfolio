@@ -6,7 +6,7 @@ import * as T from "three";
 import { road, spots, stops } from "./geometry.js";
 import { district } from "./district.js";
 import { chapters } from "./journey.js";
-import { airplane } from "./flight.js";
+import { airplane, itinerary } from "./flight.js";
 import { walker, cab } from "./travelers.js";
 import { tide } from "./tide.js";
 
@@ -66,7 +66,14 @@ export async function cityWorld({
   sun.shadow.bias = -0.0002;
   let seed = 71;
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  async function prepare(index) {
+  // The mesh worker accepts one district at a time, including fast scrolls followed by a flight.
+  let queue = Promise.resolve();
+  function prepare(index) {
+    const load = queue.then(() => buildDistrict(index));
+    queue = load.catch(() => {});
+    return load;
+  }
+  async function buildDistrict(index) {
     const start = performance.now();
     const root = new T.Group(),
       bounds = barriers(index);
@@ -83,7 +90,7 @@ export async function cityWorld({
   const initial = prepare(city);
   // Give input and the loading UI a paint opportunity between setup tasks.
   if (globalThis.scheduler?.yield) await scheduler.yield();
-  const flightView = airplane(scene);
+  const flightView = airplane(renderer);
   const explorer = walker(scene),
     car = cab(scene),
     ocean = tide(renderer, scene, cam, random);
@@ -187,21 +194,50 @@ export async function cityWorld({
         document.body.classList.remove("flying");
         toast("Couldn’t load that city. Please try again.");
       });
-    $("#ticket small").textContent =
-      chapters[city].code + "　✈　" + chapters[i].code;
-    $("#ticket strong").textContent = chapters[i].name;
-    $("#ticket i").style.transform = "scaleX(0)";
+    journey.progress = itinerary($("#ticket"), city, i);
+    journey.progress(0);
     document.body.classList.add("flying");
     keys.clear();
     goal = null;
   }
-  function land(i) {
-    cityRoot.traverse((o) => {
+  function dispose(root) {
+    root.traverse((o) => {
       o.geometry?.dispose();
       o.material?.map?.dispose();
       o.material?.dispose();
     });
-    scene.remove(cityRoot);
+    scene.remove(root);
+  }
+  // Preview a work location without changing the traveller's saved position.
+  let preview,
+    requested,
+    fetching = false;
+  async function previewCity(index) {
+    requested = index;
+    if (preview && preview.index !== index) {
+      dispose(preview.root);
+      preview = null;
+      cityRoot.visible = true;
+    }
+    if (index == null || index === city || preview || fetching) return;
+    fetching = true;
+    try {
+      const district = await prepare(index);
+      if (requested !== index) dispose(district.root);
+      else {
+        preview = { ...district, index };
+        cityRoot.visible = false;
+        scene.add(preview.root);
+      }
+    } catch (error) {
+      console.error(error);
+    } finally {
+      fetching = false;
+      if (requested !== index) previewCity(requested);
+    }
+  }
+  function land(i) {
+    dispose(cityRoot);
     city = i;
     ({ root: cityRoot, bounds, animate, shops } = flight.destination);
     scene.add(cityRoot);
@@ -986,19 +1022,20 @@ export async function cityWorld({
     scene.fog.near = lerp(Math.max(53, cam.aspect < 0.94 ? 66 : 53), 17, mix);
     scene.fog.far = lerp(116, 78, mix);
     scene.fog.color.set(0x9edaf0).lerp(new T.Color(0x172641), phase);
-    animate(t, lit, phase, dt, player.visible ? p : null);
+    if (preview) preview.animate(t, lit, phase, dt, null);
+    else animate(t, lit, phase, dt, player.visible ? p : null);
     explorer.animate(t, dt, speed);
     camera(dt, mix);
     if (flight) {
       if (flight.destination || flight.elapsed < 2.6) flight.elapsed += dt;
       const f = flight.elapsed / 5.6;
-      $("#ticket i").style.transform = "scaleX(" + Math.min(1, f) + ")";
+      flight.progress(Math.min(1, f));
       if (f >= 0.5 && city !== flight.i) land(flight.i);
       if (f >= 1) {
         finish();
         camera(dt, mix);
       } else {
-        flightView(f, cam);
+        flightView(f, cam, phase);
         mix = 1;
       }
     }
@@ -1015,6 +1052,7 @@ export async function cityWorld({
       0.79,
     );
     ocean(t, mix, phase, horizon, rim.position);
+    if (flight) flightView.draw(cam);
     if (!canvas.dataset.ready) {
       canvas.dataset.ready = "true";
       $("#preparing").hidden = true;
@@ -1027,7 +1065,8 @@ export async function cityWorld({
     enter,
     fly,
     browse,
-    read(i, project) {
+    read(i, project, location) {
+      previewCity(location);
       reading = i == null ? null : address(i, project);
       if (reading !== null && !blend) {
         landmarkMix = Number(reading === -1);

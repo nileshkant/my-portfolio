@@ -52,7 +52,13 @@ export const pins = [
   [108, 122, 63, 155],
   [126, 275, 205, 282],
 ];
-const clients = [
+export const employers = [
+  "Iris Software",
+  "Genpact Headstrong",
+  "Virtusa",
+  "Sakhatech",
+];
+export const clients = [
   ["Charles Schwab", "USA", 0, 0],
   ["PayPal", "USA", 3, 1],
   ["OneDine", "USA", 3, 3],
@@ -70,7 +76,14 @@ const countries = [
 
 // The country labels sit at the edges of the India map. Their dotted lines
 // represent client relationships, separate from the chronological city route.
-export function atlas(frame, current, selectCity, openWork) {
+export function atlas(
+  frame,
+  current,
+  selectCity,
+  openWork,
+  focus = current,
+  jobIndex,
+) {
   frame.innerHTML = `<div class="geography">
     <svg viewBox="0 0 360 360" aria-hidden="true">
     <path class="journey" d="M201 136 Q144 153 108 122 Q76 208 126 275 Q162 204 122 103"/>
@@ -102,7 +115,7 @@ export function atlas(frame, current, selectCity, openWork) {
           .join(""),
       )
       .join("")}
-    ${pins.map(([x, y, u, v], i) => `<path class="lead" d="M${x} ${y}L${u} ${v}"/><circle class="point" cx="${x}" cy="${y}" r="4"/>${i === 0 ? '<circle class="homeRing" cx="122" cy="103" r="8"/>' : ""}${i === current ? `<circle class="activeRing" cx="${x}" cy="${y}" r="11"/>` : ""}`).join("")}
+    ${pins.map(([x, y, u, v], i) => `<path class="lead" d="M${x} ${y}L${u} ${v}"/><circle class="point" cx="${x}" cy="${y}" r="4"/>${i === 0 ? '<circle class="homeRing" cx="122" cy="103" r="8"/>' : ""}${i === focus ? `<circle class="activeRing" cx="${x}" cy="${y}" r="11"/>` : ""}`).join("")}
     </svg></div>
     <div class="mapInfo"></div>`;
   const geo = frame.querySelector(".geography"),
@@ -140,6 +153,23 @@ export function atlas(frame, current, selectCity, openWork) {
         (i === current ? "Explore" : "Fly to " + c.code) +
         " →</button>";
       info.querySelector("button").onclick = () => selectCity(i);
+      const local = clients
+        .filter((row) => row[2] === i)
+        .sort((a, b) => a[3] - b[3]);
+      for (const job of new Set(local.map((row) => row[3]))) {
+        const button = document.createElement("button");
+        button.textContent =
+          employers[job] +
+          " · " +
+          local
+            .filter((row) => row[3] === job)
+            .map((row) => row[0])
+            .join(", ") +
+          " ↗";
+        button.onclick = () => openWork(job);
+        button.setAttribute("aria-current", String(job === jobIndex));
+        info.append(button);
+      }
     }),
   );
   for (const [country, x, y] of countries)
@@ -148,13 +178,27 @@ export function atlas(frame, current, selectCity, openWork) {
       for (const [name, region, city, job] of clients) {
         if (region !== country) continue;
         const b = document.createElement("button");
-        b.textContent = name + " ↗";
+        b.textContent = name + " · " + employers[job] + " ↗";
         b.title = chapters[city].name + " → " + country;
         b.onclick = () => openWork(job);
         info.append(b);
       }
     });
-  cities[current].click();
+  cities[focus].click();
+  if (jobIndex !== undefined) {
+    const routes = clients
+      .filter((row) => row[3] === jobIndex)
+      .map((row) => row[1]);
+    geo
+      .querySelectorAll(".link")
+      .forEach((line) =>
+        line.classList.toggle(
+          "selected",
+          Number(line.dataset.base) === focus &&
+            routes.includes(line.dataset.country),
+        ),
+      );
+  }
 }
 
 // Small street signs echo the four landmarks in the 3D city.

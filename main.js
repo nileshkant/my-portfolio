@@ -1,4 +1,12 @@
-import { atlas, artifacts, chapters, pins, routeSigns } from "./journey.js";
+import {
+  atlas,
+  artifacts,
+  chapters,
+  pins,
+  routeSigns,
+  clients,
+  employers,
+} from "./journey.js";
 import {
   createIcons,
   VolumeX,
@@ -217,7 +225,8 @@ const locatorNode = $("#locator");
 const stacked = matchMedia("(max-width: 800px)");
 const scroller = () =>
   stacked.matches && !dialog.classList.contains("atlas") ? panel : dialog;
-let activeProject,
+let activeJob,
+  activeProject,
   entries = [],
   mobileLayout = stacked.matches;
 const seen = new IntersectionObserver((records) => {
@@ -230,7 +239,7 @@ const seen = new IntersectionObserver((records) => {
       continue;
     const id = current.id,
       i = entries.indexOf(record.target);
-    record.target.classList.add("seen");
+
     data[id] ??= [];
     if (!data[id].includes(i)) {
       data[id].push(i);
@@ -243,7 +252,7 @@ const seen = new IntersectionObserver((records) => {
 function restore() {
   seen.disconnect();
   entries = [];
-  activeProject = undefined;
+  activeProject = activeJob = undefined;
   trailer.pause();
   $("#models")?.remove();
   $(".routeSigns")?.remove();
@@ -277,13 +286,35 @@ dialog.oncancel = (e) => {
   e.preventDefault();
   close();
 };
+function showJob(job) {
+  if (job === activeJob) return;
+  entries.forEach((entry, i) => entry.classList.toggle("here", i === job));
+  activeJob = job;
+  const rows = clients.filter((row) => row[3] === job);
+  const city = rows[0][2];
+  const [x, y] = pins[city];
+  const button = $("#openAtlas");
+  button.querySelector("circle").setAttribute("cx", x);
+  button.querySelector("circle").setAttribute("cy", y);
+  button.querySelector("span").textContent = chapters[city].name + " ↗";
+  button.setAttribute(
+    "aria-label",
+    "Map of " + employers[job] + " in " + chapters[city].name,
+  );
+  button.onclick = () => map(city, job);
+  $("#sceneTitle").textContent =
+    employers[job] +
+    " · " +
+    [...new Set(rows.map((row) => row[1]))].join(" / ");
+  game?.read(-1, undefined, city);
+}
 function followPage() {
   if (!dialog.open || mobileLayout !== stacked.matches) return;
   const el = scroller();
   const range = el.scrollHeight - el.clientHeight;
   dialog.style.setProperty("--progress", range > 0 ? el.scrollTop / range : 0);
-  if (current?.id !== "projects") return;
-  const line = el.getBoundingClientRect().top + el.clientHeight * 0.38;
+  if (!entries.length || !["projects", "work"].includes(current?.id)) return;
+  const line = el.getBoundingClientRect().top + el.clientHeight * 0.3;
   const index =
     range > 0 && el.scrollTop >= range - 2
       ? entries.length - 1
@@ -293,6 +324,7 @@ function followPage() {
             (block) => block.getBoundingClientRect().top <= line,
           ),
         );
+  if (current.id === "work") return showJob(index);
   if (activeProject === index) return;
   activeProject = index;
   if (index !== 1) trailer.pause();
@@ -305,29 +337,35 @@ for (const el of [dialog, panel])
   el.addEventListener("scroll", followPage, { passive: true });
 stacked.addEventListener("change", () => {
   mobileLayout = stacked.matches;
-  if (dialog.open && activeProject !== undefined) jump(activeProject);
+  if (
+    dialog.open &&
+    (activeProject ?? activeJob) !== undefined &&
+    entries.length
+  )
+    jump(activeProject ?? activeJob);
 });
 window.addEventListener("resize", followPage);
 function jump(index) {
   entries[index].scrollIntoView({ block: "start" });
   followPage();
 }
-function locator(stop) {
+function locator(stop, focus, jobIndex) {
   const node = locatorNode;
   if (stop !== undefined) {
     const city = data.city || 0;
     const [x, y] = pins[city];
     node.innerHTML = `<button id="openAtlas" aria-label="Open the map">
-      <svg viewBox="0 0 360 360" aria-hidden="true"><image href="/india.svg" width="360" height="360"/><circle cx="${x}" cy="${y}" r="26" fill="#ff7649" stroke="white" stroke-width="12"/></svg>
-      ${chapters[city].name} ↗</button>
+      <svg viewBox="0 0 360 360" aria-hidden="true"><image href="/india.svg" width="360" height="360"/><circle cx="${x}" cy="${y}" r="26" fill="#edcc97" stroke="white" stroke-width="12"/></svg>
+      <span>${chapters[city].name} ↗</span></button>
       <div id="streetSign"><button aria-label="Previous stop">←</button><strong id="sceneTitle"></strong><button aria-label="Next stop">→</button></div>`;
     $("#sceneTitle").textContent = current ? names[stop] : chapters[city].place;
     $("#openAtlas").onclick = map;
     node.querySelectorAll("#streetSign button").forEach((button, j) => {
       button.onclick = () => {
         const step = j ? 1 : -1;
-        if (activeProject !== undefined && entries[activeProject + step])
-          return jump(activeProject + step);
+        const index = activeProject ?? activeJob;
+        if (index !== undefined && entries[index + step])
+          return jump(index + step);
         const next = (stop + step + labels.length) % labels.length;
         visit(next, next === 4 && !j ? 3 : undefined);
       };
@@ -349,9 +387,10 @@ function locator(stop) {
       }
     },
     (job) => {
-      visit(2);
-      jump(job);
+      visit(2, undefined, job);
     },
+    focus,
+    jobIndex,
   );
 }
 function chapter(info) {
@@ -383,26 +422,12 @@ locatorNode.onpointermove = (e) => {
   dragX = e.clientX;
 };
 locatorNode.onlostpointercapture = () => (dragX = null);
-function show(title, stop, project) {
+function show(title, stop, project, focus, jobIndex) {
   $("#place").textContent = title;
   clearTimeout(exit);
   body.classList.toggle("reading", stop !== undefined);
   game?.read(stop !== undefined && !current ? -1 : stop, project);
-  locator(stop);
-  dialog.style.setProperty(
-    "--accent",
-    [
-      "#ffbf3c",
-      "#ff916b",
-      "#62d6c0",
-      "#78dbc0",
-      "#bfa6ff",
-      "#a5da76",
-      "#ff93ad",
-      "#ffd34d",
-      "#83cfff",
-    ][stop] || "#ffbf3c",
-  );
+  locator(stop, focus, jobIndex);
   if (!dialog.open) dialog.showModal();
   $("#close").focus({ preventScroll: true });
   dialog.style.setProperty("--progress", 0);
@@ -419,11 +444,13 @@ function show(title, stop, project) {
   if (current) {
     entries = [...current.querySelectorAll(".entry")];
     entries.forEach((entry) => seen.observe(entry));
-    if (project !== undefined) jump(project);
+    if (stop === 3) showJob(0);
+    if (stop === 2 && jobIndex !== undefined) jump(jobIndex);
+    else if (project !== undefined) jump(project);
     else followPage();
   }
 }
-function visit(i, project) {
+function visit(i, project, jobIndex) {
   restore();
   light(i);
   game?.alignStop(i, project);
@@ -453,9 +480,11 @@ function visit(i, project) {
   next.onclick = () => visit((i + 1) % labels.length);
   panel.append(next);
   $("#toast").hidePopover?.();
-  show(names[i] + " · " + labels[i], i, project);
+  if (i === 2 && jobIndex === undefined && data.city === 3) jobIndex = 1;
+  show(names[i] + " · " + labels[i], i, project, undefined, jobIndex);
 }
-function map() {
+function map(focus, jobIndex) {
+  if (typeof focus !== "number") focus = data.city || 0;
   restore();
   dialog.classList.add("atlas");
   panel.innerHTML =
@@ -478,7 +507,7 @@ function map() {
     $("#places").append(b);
   });
   $("#quick").onclick = () => flat(true);
-  show("City Lights · Travel guide");
+  show("City Lights · Travel guide", undefined, undefined, focus, jobIndex);
 }
 $("#map").onclick = map;
 $("#count").onclick = () => visit(7);
@@ -637,6 +666,10 @@ $("form").onsubmit = (e) => {
     encodeURIComponent(msg.value + "\n\n" + name.value + " · " + from.value);
 };
 $("body").addEventListener("click", (e) => {
+  if (e.target.closest('a[href="#trading"]') && dialog.open) {
+    e.preventDefault();
+    visit(3);
+  }
   if (e.target.closest('a[href="#contact"]') && dialog.open) {
     e.preventDefault();
     visit(8);

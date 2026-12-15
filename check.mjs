@@ -76,7 +76,25 @@ try {
       return y > 0 && y < innerHeight;
     }),
   );
+  assert.match(await p.textContent("#openAtlas"), /Bengaluru/);
+  await p.click("#openAtlas");
+  assert.match(await p.textContent(".pin[aria-pressed=true]"), /Bengaluru/);
+  assert.equal(await p.locator('.link.selected[data-base="3"]').count(), 2);
+  assert.match(
+    await p.textContent(".mapInfo [aria-current=true]"),
+    /Virtusa.*DBS/,
+  );
+  await p.locator(".pin").filter({ hasText: "New Delhi" }).click();
+  await p
+    .locator(".mapInfo button")
+    .filter({ hasText: "Charles Schwab" })
+    .click();
+  assert.match(await p.textContent("#openAtlas"), /New Delhi/);
+  await p.click("#streetSign button:last-child");
+  assert.match(await p.textContent("#sceneTitle"), /Genpact/);
+  assert.match(await p.textContent("#openAtlas"), /Bengaluru/);
   await p.click("#close");
+  assert.equal(await p.textContent("#location"), "Jaipur");
   await p.click("#night");
   assert.equal(await p.getAttribute("#night", "aria-pressed"), "true");
   await p.click("#night");
@@ -84,6 +102,8 @@ try {
     await p.click("#flights");
     await p.locator("#cities button").filter({ hasText: city }).click();
     await p.waitForSelector("body.flying", { state: "attached" });
+    assert.equal(await p.textContent("#ticket strong"), city);
+    assert(await p.isVisible("#ticket .track"));
     await p.keyboard.press("Escape");
     await p.waitForSelector("body:not(.flying)", { state: "attached" });
     assert.equal(await p.textContent("#location"), city);

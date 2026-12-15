@@ -1,88 +1,159 @@
 import PDFDocument from "pdfkit";
 import { createWriteStream } from "node:fs";
+
 const pdf = new PDFDocument({
   size: "A4",
-  margin: 42,
-  info: { Title: "Nilesh Kant | Senior Software Engineer" },
+  margin: 44,
+  bufferPages: true,
+  info: {
+    Title: "Nilesh Kant | Senior Software Engineer",
+    Author: "Nilesh Kant",
+  },
 });
 pdf.pipe(createWriteStream("public/Nilesh-Kant.pdf"));
-const ink = "#101b40",
-  accent = "#ae3453";
-function line(text, size = 10, bold = false, color = ink) {
+const ink = "#14253a",
+  accent = "#116362";
+function text(copy, size = 10.5, bold = false, color = ink, gap = 5) {
   pdf
-    .fillColor(color)
     .font(bold ? "Helvetica-Bold" : "Helvetica")
+    .fillColor(color)
     .fontSize(size)
-    .text(text, { lineGap: 2.2 });
+    .text(copy, { lineGap: 2.8 });
+  pdf.y += gap;
 }
-function heading(s) {
-  pdf.moveDown(0.9);
-  line(s.toUpperCase(), 11, true, accent);
-  pdf.moveDown(0.25);
+function heading(label) {
+  pdf.y += 10;
+  text(label.toUpperCase(), 11, true, accent, 6);
 }
-function role(title, date, description) {
-  pdf.moveDown(0.55);
-  line(title, 11, true);
-  line(date, 9, false, "#506284");
-  pdf.moveDown(0.2);
-  line(description);
+function role(title, meta) {
+  pdf.y += 5;
+  text(title, 12, true, ink, 1);
+  text(meta, 10, false, "#425970", 5);
 }
-line("Nilesh Kant", 29, true);
-line(
-  "Senior Software Engineer   /   Frontend and Full Stack",
-  13,
+function point(copy) {
+  text("•  " + copy);
+}
+text("Nilesh Kant", 27, true, ink, 1);
+text(
+  "Senior Software Engineer  |  Frontend and Full Stack",
+  14,
   true,
   accent,
+  2,
 );
-pdf.moveDown(0.4);
-line(
-  "New Delhi, India    |    nileshkant10@gmail.com    |    github.com/nileshkant    |    nileshkant.com",
+text(
+  "React and TypeScript  |  Trading Platforms  |  AI-Assisted Development",
+  11,
+  true,
+);
+text(
+  "New Delhi, India  |  nileshkant10@gmail.com  |  nileshkant.com",
   10,
+  false,
+  ink,
+  1,
 );
-heading("Profile");
-line(
-  "Nine years building React and TypeScript products for capital markets, banking and payments. I lead five engineers on Charles Schwab’s thinkorswim web platform and build AI agents that implement Jira stories and review pull requests. My independent work spans multiplayer games and local-first desktop tools.",
+text("linkedin.com/in/nilesh-kant-89878384  |  github.com/nileshkant", 10);
+heading("Summary");
+text(
+  "Senior frontend engineer with nine years of experience building React and TypeScript applications for capital markets, banking and payments. I lead five engineers on Charles Schwab’s thinkorswim web trading platform. My work spans real-time interfaces, state management, automated testing and AI tools for software delivery. Previous clients include PayPal, DBS digibank and Vodafone UK.",
 );
 heading("Experience");
 role(
-  "Iris Software   /   Senior Engineer, Delivery",
-  "May 2023 – present    ·    New Delhi    ·    Charles Schwab",
-  "Lead frontend delivery across thinkorswim web, a real-time trading platform used by several hundred thousand traders. Moved preferences to a server-side service so layouts persist across sessions and devices. Maintain 85%+ unit test coverage through CI quality gates and contributed to the Cypress to Playwright migration.",
+  "Senior Engineer, Delivery  |  Iris Software",
+  "New Delhi, India  |  May 2023 – present  |  Charles Schwab, USA",
 );
-pdf.moveDown(0.4);
-line(
-  "Built a Jira and Confluence agent that gathers story context through MCP, implements changes and verifies them against team standards. Reduced developer time on routine tasks by 30–60%. Built a multi-model pull request reviewer that checks quality and security, proposes fixes and recommends whether to merge.",
+point(
+  "Build features across thinkorswim web, used by several hundred thousand traders, with React, Vite, Redux Toolkit and styled-components on Java and Maven services.",
+);
+point(
+  "Lead a team of five engineers. Maintain at least 85% unit test coverage with React Testing Library and SonarQube quality gates in CI. Helped migrate end-to-end tests from Cypress to Playwright.",
+);
+point(
+  "Moved user preferences from browser storage to a server-side service so trading layouts persist across devices and sessions.",
+);
+point(
+  "Built an agent that gathers Jira and Confluence context through Model Context Protocol (MCP) servers, applies team coding standards and verifies changes. It cut development time on routine tasks by 30–60%.",
+);
+point(
+  "Built a GitHub review agent that checks pull requests for bugs, security issues and code quality. Its optional multi-model review cross-checks findings, proposes fixes and scores merge readiness.",
+);
+point(
+  "Built a Chrome extension to simplify environment switching. Use GitHub Copilot Enterprise daily for code, tests, refactoring and reviews.",
 );
 role(
-  "Genpact Headstrong Capital Markets   /   Lead Consultant",
-  "July 2021 – April 2023    ·    Bengaluru    ·    PayPal",
-  "Built personalised campaigns with React, TypeScript and Contentful. Reworked signup eligibility to reduce drop-off at that step by 30%. Added 300+ Cypress tests to the release pipeline.",
+  "Lead Consultant  |  Genpact Headstrong Capital Markets",
+  "Bengaluru, India  |  July 2021 – April 2023  |  PayPal Marketing Operations, USA",
+);
+point(
+  "Built personalised campaign pages in React, TypeScript and Contentful for audiences ranging from a few thousand to several hundred thousand users per campaign.",
+);
+point(
+  "Rebuilt signup eligibility, cutting drop-off at that step by 30%. Added 300+ Cypress tests to the release pipeline.",
 );
 role(
-  "Virtusa   /   Associate Consultant",
-  "February 2020 – June 2021    ·    DBS digibank and Vodafone UK",
-  "Built support tools and unified chat with React, Redux-Saga and React Native. Developed a micro-frontend platform for banking partners using GraphQL, Kafka, Docker and Kubernetes.",
+  "Associate Consultant  |  Virtusa",
+  "Bengaluru, India  |  February 2020 – June 2021  |  DBS digibank, Singapore and Vodafone UK",
 );
+point(
+  "Built the DBS support platform, unified chat and data-heavy tables in React, Redux-Saga and React Native.",
+);
+point(
+  "Developed Vodafone’s partner portfolio platform with micro-frontends, GraphQL, Kafka, Docker and Kubernetes.",
+);
+pdf.addPage();
+text("Nilesh Kant   /   Senior Software Engineer", 12, true);
+heading("Experience continued");
 role(
-  "Sakhatech   /   Software Engineer",
-  "October 2017 – December 2019    ·    Bengaluru",
-  "Built identity verification, payments, portfolio reporting and interactive charts for Caret at O3 Securities. Delivered live learning tools for POD.WORKS and QR ordering and bill splitting for OneDine.",
+  "Software Engineer  |  Sakhatech",
+  "Bengaluru, India  |  October 2017 – December 2019",
+);
+point(
+  "Built identity verification and portfolio dashboards with Highcharts and D3 for Caret at O3 Securities.",
+);
+point(
+  "Delivered live classes and versioned notes for Knowledge Podium and QR ordering with bill splitting for OneDine.",
 );
 heading("Independent projects");
-line(
-  "CreativeShelf   /   Open-source Rust and Tauri asset library with local search, offline playback and an MCP server. Ships on macOS, Windows and Linux.",
+role(
+  "CreativeShelf  |  Open source, MIT",
+  "Rust, Tauri, Vite, MCP  |  github.com/nileshkant/AI-editing-asset-organiser",
 );
-pdf.moveDown(0.4);
-line(
-  "Glowhall   /   Real-time Android strategy game with a headless Godot server, Nakama, TypeScript and PostgreSQL. Built with Claude Code and 20 custom agent skills.",
+text(
+  "Built a desktop editing asset library with local indexing, typo-tolerant search, tagging, clipping and offline playback. A local MCP server supports optional AI search. Data stays on the device. The project has 260+ commits, Playwright tests and installers for macOS, Windows and Linux.",
 );
-heading("Tools and technologies");
-line(
-  "React, TypeScript, Redux Toolkit, Vite, CSS, Playwright, React Testing Library, Node.js, GraphQL, Docker, GitHub Actions, Copilot Enterprise, MCP, AI-assisted development and code review",
+text("creativeshelf-studio.nileshknt1.chatgpt.site", 10, false, accent);
+role(
+  "Glowhall  |  Android strategy game in development",
+  "Godot 4, TypeScript, Nakama, PostgreSQL, Docker, GitHub Actions",
+);
+text(
+  "Built real-time 1v1 play with a headless Godot server that validates every move. Implemented login, matchmaking, rewards and leaderboards. Used Claude Code and 20 custom skills for planning, implementation, testing and review across 800+ commits.",
+);
+text(
+  "Open source  |  type-express, a TypeScript and Express starter (11 stars, 3 forks), and kafka-microservice, a Kafka microservice example (6 stars).",
+);
+heading("Skills");
+text(
+  "Languages  |  TypeScript, JavaScript, HTML, CSS, Rust, GDScript and working knowledge of Java.",
+);
+text(
+  "Frontend  |  React, Redux, Redux Toolkit, Redux-Saga, Vite, styled-components, React Native, micro-frontends, real-time data visualisation, Highcharts and D3.",
+);
+text(
+  "Quality  |  React Testing Library, Playwright, Cypress, SonarQube, unit and end-to-end testing, CI/CD.",
+);
+text(
+  "Backend and DevOps  |  Node.js, Express, GraphQL, Kafka, Docker, Kubernetes, MongoDB, Redis, PostgreSQL, Nakama, microservices, GitHub Actions and Maven.",
+);
+text(
+  "AI and tooling  |  GitHub Copilot Enterprise, Claude Code, custom agent skills, MCP servers, local AI search, Jira and Confluence integration, multi-model LLM code review and Chrome extensions.",
 );
 heading("Education");
-line(
-  "B.Tech, Electronics and Communication Engineering    ·    Arya College, Jaipur    ·    2013–2017",
+text(
+  "B.Tech, Electronics and Communication Engineering  |  Arya College, Jaipur  |  2013–2017",
 );
-console.log(pdf.y);
+const count = pdf.bufferedPageRange().count;
+console.log(count, "pages, last baseline", pdf.y);
+if (count !== 2) throw new Error("Expected two résumé pages");
 pdf.end();

@@ -1,0 +1,29 @@
+# Nilesh Kant
+
+> Senior frontend engineer in New Delhi, India, with nine years of experience in trading, banking and payments. Leads five engineers on Charles Schwab's thinkorswim web (via Iris Software) and builds AI coding agents. Open to remote roles.
+
+## Skills
+
+- Frontend: React, TypeScript, JavaScript, Redux Toolkit, Redux-Saga, React Native, Vite, micro-frontends, Highcharts, D3
+- AI tooling: coding agents, MCP servers, custom agent skills, multi-model code review, Claude Code, Codex, GitHub Copilot Enterprise
+- Testing: Playwright, Cypress, React Testing Library, SonarQube
+- Backend and infrastructure: Node.js, Express, GraphQL, Kafka, PostgreSQL, MongoDB, Redis, Docker, Kubernetes, GitHub Actions
+
+## Experience
+
+- Iris Software, Senior Engineer, Delivery (May 2023 to present): thinkorswim web for Charles Schwab. Built the service integration that keeps trading layouts across devices, and a coding agent that cut time on routine tasks by 30–60%.
+- Genpact Headstrong Capital Markets, Lead Consultant (Jul 2021 to Apr 2023): PayPal Marketing Operations. Cut drop-off at the signup eligibility step by 30% and added 300+ Cypress tests.
+- Virtusa, Associate Consultant (Feb 2020 to Jun 2021): DBS digibank and Vodafone UK.
+- Sakhatech, Software Engineer (Oct 2017 to Dec 2019): O3 Securities, Knowledge Podium and OneDine.
+
+## Projects
+
+- [CreativeShelf](https://github.com/nileshkant/AI-editing-asset-organiser): open-source desktop sound library for editors, built with Rust and Tauri, with optional AI search through MCP.
+- Glowhall: real-time Android strategy game in development, built with Godot 4, TypeScript, Nakama and PostgreSQL.
+
+## Links
+
+- [Portfolio](https://nileshkant.com/)
+- [Résumé (PDF)](https://nileshkant.com/Nilesh-Kant.pdf)
+- [GitHub](https://github.com/nileshkant)
+- [LinkedIn](https://linkedin.com/in/nilesh-kant-89878384)

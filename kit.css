@@ -219,11 +219,11 @@ canvas {
   min-height: 100svh;
   background: #cef1db;
 }
-.project:nth-child(3) {
+#creativeshelf {
   background: #fff0af;
   flex-direction: row-reverse;
 }
-.project:nth-child(4) {
+#glowhall {
   background: #dfceff;
 }
 article {
@@ -340,7 +340,7 @@ footer nav {
     left: -25%;
   }
   .project,
-  .project:nth-child(3),
+  #creativeshelf,
   #about {
     flex-direction: column;
     justify-content: center;
@@ -414,7 +414,7 @@ h2 {
 .fallback #work .kit {
   background-position: left center;
 }
-.fallback .project:nth-child(4) .kit {
+.fallback #glowhall .kit {
   background-position: right center;
 }
 .fallback .note {
@@ -1007,5 +1007,97 @@ details {
   }
   .note-touch {
     display: revert;
+  }
+}
+
+/* Name and role share the H1, so the pop moves to the name alone. */
+h1 {
+  animation: none;
+}
+h1 .name {
+  display: block;
+  animation: pop 0.8s cubic-bezier(0.2, 1.55, 0.4, 1);
+}
+h1 .role {
+  position: absolute;
+  z-index: 2;
+  left: 3%;
+  bottom: 41%;
+  width: 24%;
+  text-align: left;
+  white-space: normal;
+  font:
+    900 2.45vw/1.02 "Figtree Variable",
+    sans-serif;
+  letter-spacing: -0.04em;
+  word-spacing: 0;
+}
+.intro {
+  margin: 0;
+  top: 61%;
+  font-size: 1.5vw;
+  line-height: 1.3;
+}
+#skills {
+  background: var(--ink);
+  color: var(--cream);
+  padding: 1.5em 5vw;
+}
+#skills h2 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+#skills ul {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.35em 1.6em;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-weight: 750;
+}
+#trailer-text {
+  margin: 0.8em 0 0;
+}
+@media (max-aspect-ratio: 1/1), (max-width: 700px) {
+  h1 .role {
+    position: static;
+    display: block;
+    width: auto;
+    margin: 0.5em 8% 0;
+    text-align: center;
+    font-size: clamp(20px, 4.6vw, 34px);
+  }
+  #home .kit {
+    top: calc(116px + 24vw);
+  }
+  .intro {
+    top: auto;
+    font-size: clamp(15px, 2.6vw, 22px);
+  }
+}
+h1 .role,
+.intro,
+#skills ul {
+  text-wrap: balance;
+}
+@media (min-width: 701px) and (min-aspect-ratio: 1/1) {
+  #skills ul {
+    font-size: 1.3vw;
+    gap: 0.35em 1.4em;
+  }
+}
+/* Squarer screens bring Kit's hand closer, so lift and narrow the copy. */
+@media (min-width: 701px) and (min-aspect-ratio: 1/1) and (max-aspect-ratio: 3/2) {
+  h1 .role {
+    bottom: 50%;
+  }
+  .intro {
+    top: 52%;
+    width: 19%;
   }
 }

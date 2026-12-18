@@ -793,6 +793,7 @@ summary {
   position: relative;
 }
 #about figure img {
+  filter: sepia(0.13) saturate(0.93) brightness(1.09);
   display: block;
   border: 8px solid #fff9e9;
   box-shadow: 0 8px 0 #39112622;

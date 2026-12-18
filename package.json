@@ -1,0 +1,31 @@
+{
+  "name": "nileshkant",
+  "version": "1.0.0",
+  "description": "Nilesh Kant’s interactive Three.js portfolio with Kit",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "npm run build && node greeting-check.mjs && node cord-check.mjs && node kit-check.mjs && node kit-wide-check.mjs",
+    "resume": "node resume.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nileshkant/nileshkant.git"
+  },
+  "type": "module",
+  "dependencies": {
+    "@fontsource-variable/figtree": "^5.3.1",
+    "@fontsource/bagel-fat-one": "^5.3.1",
+    "@fontsource/caveat": "^5.3.1",
+    "panchang-ts": "^5.4.0",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "pdfkit": "^0.21.0",
+    "playwright": "^1.66.0",
+    "prettier": "^3.10.3",
+    "vite": "^8.4.3"
+  },
+  "private": true
+}

@@ -258,7 +258,8 @@ details p {
   background: var(--cream);
   padding-inline: 8vw;
 }
-#about img {
+#about .portrait {
+  position: relative;
   width: 32vw;
   border-radius: 50% 50% 42% 44%;
   transform: rotate(5deg);
@@ -357,9 +358,8 @@ footer nav {
   h2 {
     font-size: 13vw;
   }
-  #about img {
-    width: 55vw;
-    order: -1;
+  #about .portrait {
+    width: 60vw;
   }
   footer {
     padding-top: 50px;
@@ -789,15 +789,118 @@ summary {
   height: 36px;
 }
 #about figure {
-  margin: 0;
+  margin: 0 0 72px;
   position: relative;
 }
-#about figure img {
-  filter: sepia(0.13) saturate(0.93) brightness(1.09);
-  display: block;
-  border: 8px solid #fff9e9;
-  box-shadow: 0 8px 0 #39112622;
+#about .portrait {
+  aspect-ratio: 1;
+  background: #b9eed9;
+  overflow: hidden;
+  border: clamp(5px, 0.55vw, 9px) solid #fff9e9;
+  box-shadow:
+    0 0 0 2px var(--ink),
+    0 7px 0 2px var(--ink);
 }
+.portrait img {
+  display: block;
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  height: auto;
+  filter: url(#portrait-tone);
+}
+.portrait svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  pointer-events: none;
+}
+.portrait img.current {
+  opacity: 1;
+}
+.portrait img:nth-of-type(2) {
+  filter: saturate(0.78) url(#portrait-tone) contrast(1.1);
+  transform: scale(1.12);
+  transform-origin: 50% 30%;
+}
+.portrait img:nth-of-type(3) {
+  filter: contrast(1.04) saturate(1.05);
+  transform: translateY(5%);
+}
+.portrait:has(img:nth-of-type(3).current) svg {
+  transform: translate(-5%, -7%);
+}
+.photo-controls:not([hidden]) {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  top: calc(100% + clamp(26px, 3vw, 44px));
+  left: 50%;
+  transform: translateX(-50%);
+}
+.photo-controls button {
+  width: 36px;
+  height: 40px;
+  display: grid;
+  place-content: center;
+  border-radius: 12px;
+}
+.photo-controls button::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 12px;
+  border: 2px solid var(--ink);
+}
+.photo-controls [aria-pressed="true"]::before {
+  width: 22px;
+  background: #ff7725;
+}
+.photo-controls .photo-toggle::before {
+  width: 5px;
+  height: 14px;
+  border: solid var(--ink);
+  border-width: 0 4px;
+  border-radius: 0;
+}
+.photo-controls .paused::before {
+  width: 0;
+  height: 0;
+  border: 8px solid transparent;
+  border-left: 13px solid var(--ink);
+  margin-left: 8px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .photo-controls .photo-toggle {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .portrait img {
+    transition: opacity 0.25s ease;
+  }
+  .photo-controls button::before {
+    transition: width 0.24s ease;
+  }
+  .portrait img.current {
+    animation: develop 0.58s ease-out;
+  }
+  @keyframes develop {
+    from {
+      opacity: 0.25;
+      scale: 0.85;
+    }
+    60% {
+      opacity: 1;
+      scale: 1.045;
+    }
+    to {
+      scale: 1;
+    }
+  }
+}
+
 #about figcaption {
   position: absolute;
   bottom: -0.4em;
@@ -850,9 +953,6 @@ summary {
   }
   .notes > div {
     padding: 1.15em 1em 1.6em;
-  }
-  #about figure {
-    margin-bottom: 16px;
   }
 }
 @media (max-width: 390px) {

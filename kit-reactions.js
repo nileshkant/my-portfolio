@@ -83,7 +83,10 @@ export function reactions() {
     pressed,
     response,
     start = -Infinity;
-  const action = (e) => e.target.closest?.("button,summary,a");
+  const action = (e) =>
+    e.target.closest?.(".photo-controls")
+      ? null
+      : e.target.closest?.("button,summary,a");
   document.addEventListener("pointerover", (e) => {
     if (e.pointerType !== "touch") hover = action(e);
   });
@@ -99,7 +102,7 @@ export function reactions() {
     if (!el) return;
     response = expression(el, true);
     pressed = el;
-    (response, (start = performance.now()));
+    start = performance.now();
   }
   document.addEventListener("pointerdown", activate, true);
   document.addEventListener("click", activate, true);

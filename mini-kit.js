@@ -1,6 +1,26 @@
 import * as T from "three";
 import { makeScreen } from "./kit-screen.js";
 
+function strawHat(head) {
+  const hat = new T.Group();
+  head.add(hat);
+  const straw = new T.MeshStandardMaterial({
+    color: 0xffcd78,
+    roughness: 0.85,
+  });
+  const ribbon = new T.MeshStandardMaterial({ color: 0x391126 });
+  for (const [top, bottom, h, y, mat] of [
+    [1.47, 1.5, 0.12, 0, straw],
+    [0.84, 1.04, 0.8, 0.4, straw],
+    [1, 1.04, 0.19, 0.2, ribbon],
+  ]) {
+    const part = new T.Mesh(new T.CylinderGeometry(top, bottom, h, 36), mat);
+    part.position.y = y;
+    hat.add(part);
+  }
+  return hat;
+}
+
 // Share the model geometry and studio lighting. Each little Kit has an
 // independent pose and screen, with no extra WebGL contexts.
 export function miniKits(scene, source) {
@@ -30,6 +50,7 @@ export function miniKits(scene, source) {
     for (const child of [...head.children])
       if (child.name === "crt-display") child.removeFromParent();
     const screen = makeScreen(head);
+    const hat = kind === "about" ? strawHat(head) : null;
     const arms = source.arms.map((a) => parts.get(a));
     const feet = source.legs.map(({ leg, boot, side }) => {
       const limb = leg.clone(),
@@ -56,6 +77,13 @@ export function miniKits(scene, source) {
     function pose(t, calm, rect, reaction) {
       const blend = calm ? 1 : 1 - Math.exp(-14 * Math.max(0, t - last));
       last = t;
+      if (hat) {
+        hat.visible = !!reaction?.hat;
+        if (hat.visible) {
+          hat.position.set(-0.12, 1.18 + 0.28 * reaction.beat, 0);
+          hat.rotation.set(0.05, 0, 0.12 - 0.34 * reaction.beat);
+        }
+      }
       const play = kind === "career";
       const size = Math.min(rect.height / 4.5, rect.width / 5);
       const pace = play ? Math.sin(t * 1.16) : 0;
@@ -113,7 +141,7 @@ export function miniKits(scene, source) {
   // If a control is far from its Kit (e.g. the first career row on
   // mobile), let a small Kit peek in beside the control for the reaction.
   let peek;
-  return (t, calm, reaction, mainFaceVisible) => {
+  return (t, calm, reaction, mainFaceVisible, portrait) => {
     let responded = mainFaceVisible;
     if (peek) peek.root.visible = false;
     let visible = false;
@@ -128,7 +156,12 @@ export function miniKits(scene, source) {
       place.rig.root.visible = true;
       const mood = reaction?.section === place.section ? reaction : null;
       if (mood) responded = true;
-      place.rig.pose(t, calm, rect, mood);
+      place.rig.pose(
+        t,
+        calm,
+        rect,
+        mood ?? (place.kind === "about" ? portrait : null),
+      );
       visible = true;
     }
     if (reaction && !responded && !reaction.el.matches(".kit")) {

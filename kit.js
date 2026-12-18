@@ -1,3 +1,4 @@
+import { setupPortraits } from "./portraits.js";
 import { miniKits } from "./mini-kit.js";
 import { reactions } from "./kit-reactions.js";
 import { holdSlop, setupKitScroll } from "./kit-scroll.js";
@@ -39,6 +40,7 @@ for (const notes of document.querySelectorAll(
 const stackedLayout = matchMedia("(max-aspect-ratio:1/1),(max-width:700px)");
 const slots = [...document.querySelectorAll(".kit")];
 const reduce = matchMedia("(prefers-reduced-motion:reduce)");
+const portraitReaction = setupPortraits(reduce);
 function start() {
   const renderer = new T.WebGLRenderer({
     canvas,
@@ -359,7 +361,13 @@ function start() {
       action?.section === slots[mode].parentElement &&
       posY > scale * 0.6 &&
       posY < h + scale * 0.2;
-    const minisVisible = drawMinis(t, calm, action, mainFaceVisible);
+    const minisVisible = drawMinis(
+      t,
+      calm,
+      action,
+      mainFaceVisible,
+      portraitReaction(now),
+    );
     const castVisible = cast?.(stage.getBoundingClientRect(), dt, calm);
     root.visible = cy >= -scale * 3 || !!drag;
     if (!root.visible) {

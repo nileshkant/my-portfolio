@@ -173,6 +173,41 @@ export function makeScreen(head) {
       for (const [x, y] of points) c.lineTo(x, y);
       c.stroke();
     }
+    if (type === "shades") {
+      rect(37, 56, 310, 18, cream, 6);
+      for (const x of [48, 208]) {
+        rect(x, 61, 128, 84, cream, 24);
+        rect(x + 10, 64, 108, 69, "#422051", 18);
+        const glint = x + 40 + 10 * Math.sin(time * 6);
+        stroke(
+          [
+            [glint, 111],
+            [glint + 24, 84],
+          ],
+          mint,
+          12,
+        );
+        stroke(
+          [
+            [glint + 34, 111],
+            [glint + 52, 90],
+          ],
+          mint,
+          10,
+        );
+      }
+      stroke(
+        [
+          [155, 172],
+          [190, 188],
+          [221, 181],
+          [242, 160],
+        ],
+        cream,
+        13,
+      );
+      return;
+    }
     for (const side of [-1, 1]) {
       const x = 192 + side * 83;
       c.save();

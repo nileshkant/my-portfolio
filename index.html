@@ -458,8 +458,34 @@
           </details>
         </article>
         <figure>
-          <img src="/portrait.webp" alt="Nilesh Kant" />
+          <svg width="0" height="0" aria-hidden="true" style="position: absolute">
+            <defs>
+              <filter id="portrait-tone" color-interpolation-filters="sRGB">
+                <!-- Lift the backlit midtones and tint the highlights apricot. -->
+                <feComponentTransfer>
+                  <feFuncR type="table" tableValues=".095 .23 .425 .575 .71 .83 .945 1 1" />
+                  <feFuncG type="table" tableValues=".035 .16 .36 .505 .635 .72 .755 .78 .94" />
+                  <feFuncB type="table" tableValues=".09 .18 .34 .455 .55 .595 .57 .54 .78" />
+                </feComponentTransfer>
+              </filter>
+            </defs>
+          </svg>
+          <div class="portrait">
+            <img class="current" src="/portrait.webp" alt="Nilesh Kant" width="670" height="670" />
+            <img src="/portrait-shades.webp" alt="Nilesh outdoors in sunglasses" width="900" height="900" loading="lazy" aria-hidden="true" />
+            <img src="/portrait-hat.webp" alt="Nilesh smiling in a straw hat" width="900" height="900" loading="lazy" aria-hidden="true" />
+            <svg viewBox="0 0 100 100" aria-hidden="true">
+              <path fill="#fff9e9" d="M18 33h2v4h2v2h3v2h-3v2h-2v4h-2v-4h-2v-2h-3v-2h3v-2h2zM77 25h1.5v3h1.5v1.5h2v1.5h-2v1.5h-1.5v3h-1.5v-3h-1.5v-1.5h-2v-1.5h2v-1.5h1.5z" />
+              <path fill="#e96420" d="M25 28h2v2h-2zM84 39h2v2h-2z" />
+            </svg>
+          </div>
           <span data-mini="about" aria-hidden="true"></span>
+          <div class="photo-controls" role="group" aria-label="Portraits" hidden>
+            <button aria-label="Striped shirt" aria-pressed="true"></button>
+            <button aria-label="Sunglasses" aria-pressed="false"></button>
+            <button aria-label="Straw hat" aria-pressed="false"></button>
+            <button class="photo-toggle" aria-label="Pause slideshow"></button>
+          </div>
           <figcaption>Hi, I’m Nilesh!</figcaption>
         </figure>
       </section>

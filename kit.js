@@ -1,6 +1,6 @@
 import { miniKits } from "./mini-kit.js";
 import { reactions } from "./kit-reactions.js";
-import { setupKitScroll } from "./kit-scroll.js";
+import { holdSlop, setupKitScroll } from "./kit-scroll.js";
 import { paperFloor, wobbleDuration } from "./paper-floor.js";
 import { skillTape } from "./skill-tape.js";
 import { makeCord } from "./cord.js";
@@ -174,20 +174,65 @@ function start() {
   addEventListener("pointermove", (e) => {
     px = e.clientX / w - 0.5;
     py = e.clientY / h - 0.5;
+    if (hold?.id === e.pointerId) {
+      // Moving before the hold completes means the visitor is scrolling.
+      if (Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > holdSlop)
+        endHold();
+      return;
+    }
     if (drag?.id !== e.pointerId) return;
     tx = e.clientX - drag.x;
     ty = drag.y - e.clientY;
     drag.distance = Math.max(drag.distance, Math.hypot(tx, ty));
   });
+  let hold;
+  const endHold = () => {
+    clearTimeout(hold?.timer);
+    hold = null;
+  };
+  function grab(slot, { id, x, y }) {
+    slot.setPointerCapture(id);
+    document.body.classList.add("dragging");
+    drag = { distance: 0, id, x, y };
+    printUntil = 0;
+  }
   for (const slot of slots) {
     slot.onpointerdown = (e) => {
-      if (e.button || drag) return;
-      slot.setPointerCapture(e.pointerId);
-      document.body.classList.add("dragging");
-      drag = { distance: 0, id: e.pointerId, x: e.clientX, y: e.clientY };
-      printUntil = 0;
+      if (e.button || drag || hold) return;
+      const point = { id: e.pointerId, x: e.clientX, y: e.clientY };
+      if (e.pointerType === "mouse") return grab(slot, point);
+      // A swipe must still scroll the page, so touch needs a short hold.
+      hold = {
+        ...point,
+        timer: setTimeout(() => {
+          hold = null;
+          grab(slot, point);
+          born = performance.now();
+          navigator.vibrate?.(12);
+        }, 320),
+      };
+    };
+    // The browser may only claim the gesture for scrolling before the grab.
+    slot.addEventListener(
+      "touchmove",
+      (e) => {
+        if (drag && e.cancelable) e.preventDefault();
+      },
+      { passive: false },
+    );
+    slot.oncontextmenu = (e) => {
+      if (hold || drag) e.preventDefault();
     };
     slot.onpointercancel = slot.onlostpointercapture = (e) => {
+      if (hold?.id === e.pointerId) {
+        endHold();
+        // A quick tap prints without needing to hold.
+        if (e.type !== "pointercancel") {
+          born = performance.now();
+          printUntil = born + 3000;
+        }
+        return;
+      }
       if (drag?.id !== e.pointerId) return;
       document.body.classList.remove("dragging");
       if (!drag.cleared && e.type !== "pointercancel") {

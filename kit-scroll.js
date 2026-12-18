@@ -1,3 +1,6 @@
+// How far a finger may drift on Kit before it counts as a scroll.
+export const holdSlop = 8;
+
 // Delay the input itself. Applying a reverse offset after a native scroll
 // lets the compositor show one frame of the destination before cleanup.
 export function setupKitScroll(beginCleanup) {
@@ -60,9 +63,14 @@ export function setupKitScroll(beginCleanup) {
   addEventListener(
     "touchmove",
     (e) => {
-      if (touchY == null || e.touches.length !== 1 || e.target.closest(".kit"))
+      if (
+        touchY == null ||
+        e.touches.length !== 1 ||
+        document.body.classList.contains("dragging")
+      )
         return;
       const y = e.touches[0].clientY;
+      if (e.target.closest(".kit") && Math.abs(touchY - y) <= holdSlop) return;
       queue(e, touchY - y);
       touchY = y;
     },

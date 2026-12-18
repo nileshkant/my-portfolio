@@ -6,7 +6,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "npm run build && node greeting-check.mjs && node cord-check.mjs && node kit-check.mjs && node kit-wide-check.mjs",
+    "test": "npm run build && node greeting-check.mjs && node cord-check.mjs && node kit-check.mjs && node kit-touch-check.mjs && node kit-wide-check.mjs",
     "resume": "node resume.mjs"
   },
   "repository": {

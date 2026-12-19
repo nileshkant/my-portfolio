@@ -18,6 +18,7 @@
     "@fontsource-variable/figtree": "^5.3.1",
     "@fontsource/bagel-fat-one": "^5.3.1",
     "@fontsource/caveat": "^5.3.1",
+    "@fontsource/jersey-10": "^5.3.1",
     "panchang-ts": "^5.4.0",
     "three": "^0.187.0"
   },
